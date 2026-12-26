@@ -1,0 +1,10 @@
+node_modules/
+# Says where the vault is on this computer. config.example.json shows what goes in it.
+/config.json
+.claude/settings.local.json
+/.wiki-demo/
+/.wiki-faults/
+/.wiki-demo.lock
+/test-results/
+/playwright-report/
+/benchmark-results/

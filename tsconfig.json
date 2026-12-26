@@ -1,0 +1,22 @@
+{
+  // Type checking only. Nothing is built: the code runs exactly as written.
+  "compilerOptions": {
+    "allowJs": true,
+    "paths": { "/data.js": ["./public/data.js"] },
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "target": "es2023",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "types": ["node"],
+    "skipLibCheck": true
+  },
+  "include": ["server.js", "lib/**/*.js", "lib/plugins.d.ts", "dev/**/*.js", "test/helpers.js", "test/mentions.test.js", "test/recovery.test.js", "test/*.audit.test.js", "browser/*.js", "playwright.config.js"]
+}

@@ -1,0 +1,39 @@
+{
+  "name": "lore-ledger",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A local wiki and worldbuilding manager over an Obsidian vault.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js --open",
+    "check": "tsc -p tsconfig.json && tsc -p tsconfig.client.json",
+    "test": "npm run check --silent && npm run test:unit --silent",
+    "test:unit": "node --test",
+    "test:browser": "playwright test",
+    "test:browser:headed": "playwright test --headed",
+    "test:all": "npm test && npm run test:browser",
+    "demo": "node dev/demo.js",
+    "demo:reset": "node dev/demo.js --reset",
+    "demo:problems": "node dev/demo.js --problems",
+    "benchmark": "node --expose-gc dev/benchmark.js",
+    "benchmark:history": "node dev/history-benchmark.js",
+    "benchmark:browser": "node dev/browser-benchmark.js"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "htm": "^3.1.1",
+    "markdown-it": "^15.2.1",
+    "markdown-it-footnote": "^4.1.0",
+    "markdown-it-mark": "^4.0.0",
+    "preact": "^11.3.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^20.19.43",
+    "typescript": "^7.1.2"
+  }
+}

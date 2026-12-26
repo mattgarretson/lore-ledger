@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lore Ledger</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 6'%3E%3Crect width='1' height='6' fill='%23d64533'/%3E%3Crect x='1' width='1' height='6' fill='%23e08a1e'/%3E%3Crect x='2' width='1' height='6' fill='%23d9b81c'/%3E%3Crect x='3' width='1' height='6' fill='%233f9d5a'/%3E%3Crect x='4' width='1' height='6' fill='%232f7fd1'/%3E%3Crect x='5' width='1' height='6' fill='%238a55c9'/%3E%3C/svg%3E">
+  <script>
+    // Set before first paint so a saved theme never flashes the wrong colours.
+    try {
+      const saved = localStorage.getItem('wiki-theme');
+      if (saved) document.documentElement.dataset.theme = saved;
+    } catch {}
+  </script>
+  <script type="importmap">
+    {
+      "imports": {
+        "preact": "/vendor/preact.js",
+        "preact/hooks": "/vendor/preact-hooks.js",
+        "htm": "/vendor/htm.js",
+        "htm/preact": "/vendor/htm-preact.js"
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="shell">
+    <div id="nav-frame">
+      <nav id="sidebar" class="sidebar" aria-label="Notes"></nav>
+    </div>
+    <div class="scrim" id="scrim"></div>
+    <div class="workspace">
+      <header class="topbar">
+        <button class="icon-btn" type="button" id="menu-btn" aria-controls="sidebar" aria-label="Show navigation" aria-expanded="false">
+          <svg class="rail-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M8 3v14"/></svg>
+          <svg class="menu-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg>
+        </button>
+        <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
+        <strong id="demo-badge" hidden>DEMO</strong>
+        <a class="new-btn" id="new-btn" href="/new" title="New note" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg><span>New</span>
+        </a>
+        <button class="search-btn" id="search-btn" type="button" aria-label="Search" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.8 3.8"/></svg>
+          <span>Search</span><kbd>Ctrl K</kbd>
+        </button>
+        <button class="icon-btn" id="theme-btn" aria-label="Change theme" title="Change theme">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path class="fill" d="M10 3.5a6.5 6.5 0 0 1 0 13z"/></svg>
+        </button>
+      </header>
+      <div id="read-warnings" class="warning" role="status" hidden></div>
+      <div id="read-error" class="warning" role="status" hidden>
+        The wiki couldn’t refresh. Check that the server is running.
+        <button type="button" class="button-plain" data-retry>Try again</button>
+      </div>
+      <div class="toasts">
+        <div id="save-warning" class="toast is-warning" role="alert" hidden></div>
+        <div id="toast" class="toast" role="status" hidden></div>
+      </div>
+      <div id="reader-status" hidden>Read only</div>
+      <main id="main" tabindex="-1"><p class="message">Loading…</p></main>
+    </div>
+  </div>
+
+  <dialog id="palette" class="palette" aria-label="Search">
+    <div class="palette-input">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.8 3.8"/></svg>
+      <input id="palette-q" type="text" placeholder="Search the vault" autocomplete="off" spellcheck="false" autofocus enterkeyhint="go"
+             role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="palette-list" aria-label="Search the vault">
+      <button class="icon-btn palette-close" type="button" aria-label="Close search" title="Close search">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+      </button>
+    </div>
+    <div id="palette-list" class="palette-list" role="listbox" aria-label="Search results"></div>
+    <div class="palette-empty" role="status"></div>
+    <button class="button-plain palette-retry" type="button" hidden>Try again</button>
+    <div class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div>
+  </dialog>
+
+  <div id="preview" class="preview" role="tooltip" hidden></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

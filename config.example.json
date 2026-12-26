@@ -1,0 +1,13 @@
+{
+  "vault": "C:/Users/you/Documents/My Vault",
+  "port": 4317,
+  "aliasProperties": ["Full name"],
+  "colorWords": {
+    "Red": "#d64533",
+    "Orange": "#e08a1e",
+    "Yellow": "#d9b81c",
+    "Green": "#3f9d5a",
+    "Blue": "#2f7fd1",
+    "Violet": "#8a55c9"
+  }
+}
