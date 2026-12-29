@@ -100,6 +100,7 @@ test('each PUT undoes and redoes to the exact bytes and preserves a concurrent u
   const make = (/** @type {string[]} */ lines) => '\uFEFF' + lines.join('\r\n') + '\r\n\n%% Ω %%\n';
   const w = await tempWiki({
     'Q.md': make(person.slice(0, 7)), 'M.md': make(magic), 'P.md': make(person), 'Fire.md': '---\nType: Ability\nColors: [Red]\n---\n',
+    'Flare.md': make(['---', 'Type: Ability', 'Colors: [Red]', '---', '## Growth', '- At first: Warm.']),
   }, { colorWords: { Red: '#a00', Blue: '#00a', Green: '#0a0' } });
   t.after(w.stop);
   // A new note has no earlier bytes to go back to. test/new-note.test.js takes it there and back.
@@ -142,6 +143,8 @@ test('each PUT undoes and redoes to the exact bytes and preserves a concurrent u
   await run('Q', '/api/color-order', { colors: ['Blue', 'Red'], expected: ['Red', 'Blue'] }, '[Red, Blue]', '[Blue, Red]');
   await run('P', '/api/milestone', { action: 'add', day: 1, words: 'Red at 5%.' }, 'Drank Red.', 'Drank Red.\r\n- Day 1: Red at 5%.');
   await run('P', '/api/ability', { action: 'edit', section: 'Abilities', raw: '- Day 2: [[Fire]]', line: 6, ability: 'Fire', day: 2, note: 'Once.' }, '[[Fire]]', '[[Fire]]. Once.');
+  await run('P', '/api/ability-progress', { action: 'add', section: 'Abilities', raw: '- Day 2: [[Fire]]', line: 6, day: 3, approx: false, level: null, note: 'Brighter.' }, '[[Fire]]', '[[Fire]]\r\n\t- Day 3: Brighter.');
+  await run('Flare', '/api/ability-part', { line: { part: 'Growth', stage: 'around', percent: 40, color: null, text: 'Hot.' } }, '- At first: Warm.', '- At first: Warm.\r\n- Around 40%: Hot.');
   await run('M', '/api/pair', { key, expected: pair, status: 'reviewed' }, pair, pair + ' (Reviewed.)');
   await run('M', '/api/pair-fields', { key, expected: pair, name: 'Beacon' }, 'Canticle', 'Beacon');
   await run('M', '/api/bullet', { list: { id: 'M', kind: 'pair', key }, action: 'edit', raw: 'Detail.', text: 'Changed.' }, 'Detail.', 'Changed.');
