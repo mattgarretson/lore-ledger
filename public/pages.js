@@ -11,6 +11,7 @@ import { html } from 'htm/preact';
 import { AdvancementPanel } from './advancement.js';
 import { eventsByDay } from './day.js';
 import { AbilitiesPanel } from './abilities.js';
+import { AbilityPartsPanel, GrowthNow, HowLearned, LearnedAt, ProgressList } from './ability-parts.js';
 import { StatusCard } from './status-card.js';
 import { isEditing, onEditingChange, setEditing } from './edit-mode.js';
 import { onDraftClose, pageDrafts } from './drafts.js';
@@ -150,7 +151,9 @@ function HomeStory() {
     <a href=${'/day/' + e.day}>${e.approx ? '~' : ''}Day ${e.day}</a>
     <div><a href=${noteUrl(e.id, e.anchor)} data-note=${e.id}>${e.title}</a>
       ${e.ability
-        ? html`<p>${unsure.has(e.id) ? 'Has recorded' : 'Learned'} <a href=${noteUrl(e.ability.id)} data-note=${e.ability.id}>${e.ability.title}</a></p>`
+        ? e.progress
+          ? html`<p>On <a href=${noteUrl(e.ability.id)} data-note=${e.ability.id}>${e.ability.title}</a>: <span dangerouslySetInnerHTML=${{ __html: e.html ?? '' }}></span></p>`
+          : html`<p>${unsure.has(e.id) ? 'Has recorded' : 'Learned'} <a href=${noteUrl(e.ability.id)} data-note=${e.ability.id}>${e.ability.title}</a></p>`
         : html`<p dangerouslySetInnerHTML=${{ __html: e.html ?? '' }}></p>`}</div>
   </li>`)}</ol></section>`;
 }
@@ -286,7 +289,11 @@ function AbilityRequirements({ note, ability }) {
  */
 function AbilityUsers({ ability: a }) {
   return html`<section class="refs"><h2 class="refs-head">Who uses it <span>${a.users.length}</span></h2>${a.users.length
-    ? html`<ul class="ability-uses">${a.users.map((u) => html`<li><${NoteLink} of=${u} />${abilityDay(u) && html` <span class="ability-users">${abilityDay(u)}</span>`}${u.html && html`<div class="ability-own" dangerouslySetInnerHTML=${{ __html: u.html }}></div>`}</li>`)}</ul>`
+    ? html`<ul class="ability-uses">${a.users.map((u) => html`<li><${NoteLink} of=${u} />${abilityDay(u) && html` <span class="ability-users">${abilityDay(u)}</span>`}${u.html && html`<div class="ability-own" dangerouslySetInnerHTML=${{ __html: u.html }}></div>`}
+      <${HowLearned} how=${u.learnedHow} day=${u.day} />
+      <${GrowthNow} growth=${u.growth} level=${u.level} since=${u.since} />
+      <${LearnedAt} learned=${u.learnedAt} />
+      <${ProgressList} progress=${u.progress} calendar=${index.calendar} /></li>`)}</ul>`
     : html`<p class="none">Nobody lists it yet. A character picks it up with a line under <code>## Abilities</code> in their note: <code>- Day 400: [[${a.title}]]</code>.</p>`}
   </section>`;
 }
@@ -335,6 +342,7 @@ function NoteArticle({ note, outline, wide, long, editing }) {
       <div class="prose" dangerouslySetInnerHTML=${{ __html: note.prose ?? (note.html || '<p class="empty">This note is empty.</p>') }}></div>
       ${note.isCharacter && world.magic && html`<div data-status-card=""></div>`}
       ${note.isCharacter && html`<${CharacterPanels} note=${note} />`}
+      ${note.ability && world.magic && index.canEdit && html`<div data-ability-parts=""></div>`}
       ${note.ability && world.magic && html`<${AbilityUsers} ability=${note.ability} />`}
       <section class=${quiet} id="linked-from">
         <h2 class="refs-head">Linked from <span>${linked || ''}</span></h2>
@@ -378,8 +386,12 @@ export function viewNote(note) {
     if (card) mountRoot(scope, card)(h(StatusCard, { ...props, powers: note.powers, canEdit: index.canEdit }));
     const advancement = root.querySelector('[data-advancement]');
     if (advancement) mountRoot(scope, advancement)(h(AdvancementPanel, { ...props, anchor: anchor(/^advancement$/i) ?? 'their_advancement' }));
+    const parts = root.querySelector('[data-ability-parts]');
+    // Which sections the note already has, by its own headings.
+    const has = /** @type {const} */ (['Effects', 'Growth', 'Limitations']).filter((part) => note.headings.some((x) => x.text.trim().toLowerCase() === part.toLowerCase()));
+    if (parts && note.ability) mountRoot(scope, parts)(h(AbilityPartsPanel, { ability: note.ability, has: [...has] }));
     const abilitiesEl = root.querySelector('[data-abilities]');
-    if (abilitiesEl) mountRoot(scope, abilitiesEl)(h(AbilitiesPanel, { ...props, notesById, anchor: anchor(/^abilities$/i) }));
+    if (abilitiesEl) mountRoot(scope, abilitiesEl)(h(AbilitiesPanel, { ...props, anchor: anchor(/^abilities$/i) }));
     root.querySelectorAll('.prose table').forEach((t, i) => {
       let wrap = t.parentElement;
       if (!wrap?.classList.contains('table-scroll')) {
@@ -455,7 +467,7 @@ function wireEditMode(root, scope, id) {
     note.textContent = '';
   };
   /** The forms that stop Done editing. An untouched milestone or ability form can just close. */
-  const inTheWay = () => pageDrafts().filter((d) => d.note === id && (d.guarded || (d.kind !== 'milestone' && d.kind !== 'ability')));
+  const inTheWay = () => pageDrafts().filter((d) => d.note === id && (d.guarded || (d.kind !== 'milestone' && d.kind !== 'ability' && d.kind !== 'ability progress')));
   /** The field last used in each form, so a jump puts the cursor back where it was. @type {Map<string, HTMLElement>} */
   const lastField = new Map();
   root.addEventListener('focusin', (e) => {

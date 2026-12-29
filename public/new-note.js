@@ -4,6 +4,7 @@ import { h } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { html } from 'htm/preact';
 import { offerAbility } from './abilities.js';
+import { FOLLOWS_WORDS } from './ability-parts.js';
 import { PageHead, preactView } from './components.js';
 import { index, notesById, save, undoChange, world } from './data.js';
 import { DraftBook } from './drafts.js';
@@ -14,7 +15,10 @@ import { noteUrl, pluralOf, setPage, toast } from './shared.js';
 /** @typedef {import('./navigation.js').Scope} Scope */
 /**
  * What's in the form. `folder` is null until it's picked, so it can follow the kind.
- * @typedef {{ kind: string, custom: string, name: string, folder: string | null, newFolder: string, colors: string[], lead: string, props: Record<string, string>, text: string }} Fields
+ * `effects`, `growth` and `limits` are an ability's own sections: rows left empty aren't written.
+ * @typedef {{ kind: string, custom: string, name: string, folder: string | null, newFolder: string, colors: string[], lead: string, props: Record<string, string>, text: string,
+ *   effects: { kind: string, text: string }[], growth: GrowthRow[], limits: string }} Fields
+ * @typedef {{ stage: import('../lib/types.js').GrowthStep, percent: string, color: string, text: string }} GrowthRow
  */
 
 /** Choices that aren't a type of their own. A slash can't start a type these would clash with. */
@@ -153,14 +157,51 @@ function settle(fields) {
   // An ability's theme has a box of its own.
   const hasTheme = isAbility && wantsColors;
   const details = usualDetails(type).filter(({ key }) => !(hasTheme && same(key, THEME)));
-  const ready = picked && !!name && !twin && !(isAbility && wantsColors && !colors.length) && !(fields.folder === NEW_FOLDER && !folder);
-  return { type, picked, isAbility, isCharacter, usual, folder, name, twin, wantsColors, colors, lead, hasTheme, details, ready };
+  const problem = isAbility ? partProblem(fields) : '';
+  const ready = picked && !!name && !twin && !(isAbility && wantsColors && !colors.length) && !(fields.folder === NEW_FOLDER && !folder) && !problem;
+  return { type, picked, isAbility, isCharacter, usual, folder, name, twin, wantsColors, colors, lead, hasTheme, details, ready, problem };
 }
 
 /** One draft at a time, since there's one form. */
 const KEY = 'New note';
 /** @type {DraftBook<null, Fields>} */
-const forms = new DraftBook('new note', (d) => [d.name && `# ${d.name}`, ...Object.entries(d.props).filter(([, v]) => v.trim()).map(([k, v]) => `${k}: ${v}`), d.text].filter(Boolean).join('\n\n'));
+const forms = new DraftBook('new note', (d) => [d.name && `# ${d.name}`, ...Object.entries(d.props).filter(([, v]) => v.trim()).map(([k, v]) => `${k}: ${v}`), d.text,
+  ...d.effects.filter((e) => e.text.trim()).map((e) => `${e.kind}: ${e.text}`), ...d.growth.filter((g) => g.text.trim()).map((g) => `${stageLabel(g)}: ${g.text}`), d.limits].filter(Boolean).join('\n\n'));
+
+/** @type {[import('../lib/types.js').GrowthStep, string][]} */
+const STAGES = [['first', 'At first'], ['around', 'Around a level…'], ['soft cap', 'At soft cap'], ['past', 'Past soft cap']];
+/** A Growth row's stage in words. @param {GrowthRow} g */
+const stageLabel = (g) => g.stage === 'around' ? `Around ${g.percent || '…'}%` : STAGES.find(([s]) => s === g.stage)?.[1] ?? '';
+/** The kinds of effect offered first. Any other word works too. */
+const KINDS = ['Sight', 'Sound', 'Smell', 'Feel', 'Heat', 'Taste'];
+/** What a new ability's sections start as. */
+const freshParts = () => ({
+  effects: [{ kind: 'Sight', text: '' }, { kind: 'Sound', text: '' }],
+  growth: /** @type {GrowthRow[]} */ ([{ stage: 'first', percent: '', color: '', text: '' }, { stage: 'soft cap', percent: '', color: '', text: '' }, { stage: 'past', percent: '', color: '', text: '' }]),
+  limits: '',
+});
+
+/** The sections an ability's rows ask for, leaving out empty ones. A row follows their skill with
+ * the ability unless it picks one of the ability's colors.
+ * @param {Fields} fields @param {string[]} colors @returns {import('../lib/types.js').PartLine[]} */
+function partsOf(fields, colors) {
+  return [
+    ...fields.effects.filter((e) => e.text.trim()).map((e) => ({ part: /** @type {const} */ ('Effects'), kind: e.kind, text: e.text })),
+    ...fields.growth.filter((g) => g.text.trim()).map((g) => ({
+      part: /** @type {const} */ ('Growth'), stage: g.stage, percent: g.stage === 'around' && /^\d+$/.test(g.percent) ? Number(g.percent) : null,
+      color: colors.includes(g.color) ? g.color : null, text: g.text,
+    })),
+    ...fields.limits.split('\n').filter((l) => l.trim()).map((text) => ({ part: /** @type {const} */ ('Limitations'), text })),
+  ];
+}
+
+/** Why a row can't be written yet, if it can't. @param {Fields} fields */
+function partProblem(fields) {
+  if (fields.effects.some((e) => e.text.trim() && !e.kind.trim())) return 'Say what kind each effect is, like Sight or Sound.';
+  if (fields.effects.some((e) => /[:[\]#]/.test(e.kind))) return 'Keep each kind of effect to a word or two, without colons or brackets.';
+  if (fields.growth.some((g) => g.text.trim() && g.stage === 'around' && !(/^\d+$/.test(g.percent) && Number(g.percent) > 0 && Number(g.percent) < 100))) return 'Give each “Around” stage a level from 1 to 99.';
+  return '';
+}
 
 /** What the address asks for. @param {URLSearchParams} params @returns {Fields} */
 function asked(params) {
@@ -169,12 +210,18 @@ function asked(params) {
   const path = (params.get('name') ?? '').split('/');
   const name = path.pop() ?? '';
   const type = params.get('type');
+  // Made for someone with only one color in their plan: it can only be that one, to start with.
+  const plan = planOf(params);
+  if (!colors.length && plan.length === 1 && type !== null && same(type, 'ability')) colors.push(...plan);
   return {
     kind: type === null ? UNPICKED : spelled(type), custom: '', name,
     folder: path.length ? path.join('/') : params.get('folder'), newFolder: '',
-    colors: [...new Set(colors)].slice(0, MOST_COLORS), lead: '', props: {}, text: '',
+    colors: [...new Set(colors)].slice(0, MOST_COLORS), lead: '', props: {}, text: '', ...freshParts(),
   };
 }
+
+/** The colors the character an ability is being made for plans to drink. @param {URLSearchParams} params */
+const planOf = (params) => world.magic?.people.find((p) => p.id === params.get('for'))?.colors ?? [];
 
 /** Somewhere in the wiki to go back to, never another site. @param {string | null} path */
 const inside = (path) => (path && /^\/(?![/\\])/.test(path) ? path : null);
@@ -190,8 +237,9 @@ function NewNote({ scope, params }) {
     if (first instanceof HTMLElement) first.focus({ preventScroll: true });
   }, []);
 
-  const { type, picked, isAbility, isCharacter, usual, folder, name, twin, wantsColors, colors, lead, hasTheme, details, ready } = settle(draft);
+  const { type, picked, isAbility, isCharacter, usual, folder, name, twin, wantsColors, colors, lead, hasTheme, details, ready, problem } = settle(draft);
   const forWhom = isAbility ? notesById.get(params.get('for') ?? '') : undefined;
+  const plan = forWhom ? planOf(params) : [];
   const { offered, rest } = kinds(params.get('type') ?? '');
   const existing = folders();
   const listed = [...new Set([usual, ...(draft.folder && draft.folder !== NEW_FOLDER ? [draft.folder] : []), ...existing])].filter(Boolean);
@@ -218,6 +266,7 @@ function NewNote({ scope, params }) {
       const themed = now.hasTheme ? themesIn(fields.props[THEME] ?? '') : [];
       const res = await save('/api/new-note', {
         name: now.name, folder: now.folder, type: now.type, colors: now.colors, text: fields.text,
+        ...(now.isAbility && now.wantsColors ? { parts: partsOf(fields, now.colors) } : {}),
         needs: now.isAbility && now.wantsColors ? (now.lead ? 'seasoning' : now.colors.length > 1 ? 'fused' : 'solo') : '',
         ledBy: now.lead,
         props: [
@@ -249,12 +298,15 @@ function NewNote({ scope, params }) {
       </fieldset>`}
       <div><label class="new-field">Name <input type="text" data-name autocomplete="off" spellcheck="true" value=${draft.name} onInput=${(/** @type {Event} */ e) => set({ name: valueOf(e) })} /></label>
       <p class="new-hint is-problem" role="status">${twin && html`There’s already a note called <a href=${noteUrl(twin.id)} data-note=${twin.id}>${twin.name}</a>. Links couldn’t tell the two apart, so pick another name.`}</p></div>
-      ${magic && wantsColors && html`<fieldset class="new-choices"><legend>${isAbility ? 'Which colors does it use?' : 'Colors they plan to drink, in order'}${isCharacter && html` <small>Optional</small>`}</legend>
+      ${magic && wantsColors && html`<fieldset class="new-choices new-colors"><legend>${isAbility ? 'Which colors does it use?' : 'Colors they plan to drink, in order'}${' '}<small>${isCharacter ? 'Optional. Up to three.' : 'Pick one, or two or three for a combination.'}</small></legend>
         ${magic.names.map((c) => {
           const at = colors.indexOf(c);
-          return html`<button key=${c} type="button" class="color-toggle" style=${`--c:${magic.hexes[c]}`} aria-pressed=${String(at >= 0)}
-            disabled=${at < 0 && colors.length >= MOST_COLORS} onClick=${() => toggle(c)}><i></i>${isCharacter && at >= 0 ? `${at + 1}. ` : ''}${c}</button>`;
+          const outside = plan.length > 0 && !plan.includes(c);
+          return html`<button key=${c} type="button" class=${'color-toggle' + (outside ? ' outside-plan' : '')} style=${`--c:${magic.hexes[c]}`} aria-pressed=${String(at >= 0)}
+            aria-description=${outside ? `Not in ${forWhom?.title}’s plan` : undefined}
+            disabled=${at < 0 && colors.length >= MOST_COLORS} onClick=${() => toggle(c)}><i></i>${isCharacter && at >= 0 ? `${at + 1}. ` : ''}${c}${at >= 0 && html`<span class="color-check" aria-hidden="true">✓</span>`}</button>`;
         })}
+        ${forWhom && plan.length > 0 && html`<p class="new-hint">${forWhom.title} plans to drink ${plan.join(', ')}. ${plan.length < magic.names.length ? 'The others are faded, since they couldn’t use an ability with those.' : ''}</p>`}
       </fieldset>`}
       ${isAbility && colors.length === 2 && html`<fieldset class="new-choices"><legend>How do the two work together?</legend>
         ${[['', 'Fused'], ...colors.map((c) => [c, `${c} leads, with some ${colors.find((o) => o !== c)}`])].map(([value = '', label]) => html`<label key=${value}>
@@ -263,6 +315,37 @@ function NewNote({ scope, params }) {
       ${hasTheme && h(Themes, { text: draft.props[THEME] ?? '', colors, set: (/** @type {string} */ text) => set({ props: { ...draft.props, [THEME]: text } }) })}
       <label class="new-field">${isAbility ? 'What does it do?' : isCharacter ? 'Who are they?' : 'What do you want to say about it?'} <small>Optional</small>
         <textarea rows="6" value=${draft.text} onInput=${(/** @type {Event} */ e) => set({ text: valueOf(e) })}></textarea></label>
+      ${isAbility && wantsColors && html`
+        <fieldset class="new-part"><legend>Effects <small>Optional. What people notice when it’s used: how it looks, sounds or smells.</small></legend>
+          ${draft.effects.map((row, i) => html`<div class="new-part-row" key=${i}>
+            <input type="text" class="new-part-kind" aria-label=${`Kind of effect ${i + 1}`} list="effect-kinds" value=${row.kind} placeholder="Kind"
+              onInput=${(/** @type {Event} */ e) => set({ effects: draft.effects.map((r, j) => j === i ? { ...r, kind: valueOf(e) } : r) })} />
+            <input type="text" aria-label=${`${row.kind || 'Effect'}: what it’s like`} value=${row.text} placeholder=${i === 0 ? 'The candles flicker first' : i === 1 ? 'A low hum' : ''}
+              onInput=${(/** @type {Event} */ e) => set({ effects: draft.effects.map((r, j) => j === i ? { ...r, text: valueOf(e) } : r) })} />
+          </div>`)}
+          <datalist id="effect-kinds">${KINDS.map((k) => html`<option key=${k} value=${k}></option>`)}</datalist>
+          <button type="button" class="bullet-add" onClick=${() => set({ effects: [...draft.effects, { kind: '', text: '' }] })}>+ Another kind</button>
+        </fieldset>
+        <fieldset class="new-part"><legend>Growth <small>Optional. What it can do as they get stronger. Fill in the stages you know.</small></legend>
+          <p class="new-hint">${FOLLOWS_WORDS}</p>
+          ${draft.growth.map((row, i) => {
+            /** @param {Partial<GrowthRow>} change */
+            const change = (change) => set({ growth: draft.growth.map((r, j) => j === i ? { ...r, ...change } : r) });
+            return html`<div class="new-part-row" key=${i}>
+              <select aria-label=${`Stage ${i + 1}`} value=${row.stage} onChange=${(/** @type {Event} */ e) => change({ stage: /** @type {GrowthRow['stage']} */ (valueOf(e)) })}>
+                ${STAGES.map(([value, label]) => html`<option key=${value} value=${value}>${label}</option>`)}</select>
+              ${row.stage === 'around' && html`<label class="new-part-percent"><input type="number" min="1" max="99" step="1" inputmode="numeric" aria-label=${`Stage ${i + 1} level`} value=${row.percent}
+                onInput=${(/** @type {Event} */ e) => change({ percent: valueOf(e) })} />%</label>`}
+              ${colors.length > 0 && html`<select aria-label=${`Stage ${i + 1} follows`} value=${row.color} onChange=${(/** @type {Event} */ e) => change({ color: valueOf(e) })}>
+                <option value="">Their skill with it</option>${colors.map((c) => html`<option key=${c} value=${c}>Their ${c} level</option>`)}</select>`}
+              <input type="text" aria-label=${`${stageLabel(row)}: what it can do`} value=${row.text} placeholder=${row.stage === 'first' ? 'One candle, close enough to touch' : ''}
+                onInput=${(/** @type {Event} */ e) => change({ text: valueOf(e) })} />
+            </div>`;
+          })}
+          <button type="button" class="bullet-add" onClick=${() => set({ growth: [...draft.growth, { stage: 'around', percent: '', color: '', text: '' }] })}>+ Another stage</button>
+        </fieldset>
+        <label class="new-field">Limitations <small>Optional. What it can’t do, or what it costs. One per line.</small>
+          <textarea rows="3" value=${draft.limits} onInput=${(/** @type {Event} */ e) => set({ limits: valueOf(e) })}></textarea></label>`}
       ${details.length > 0 && html`<fieldset class="new-details"><legend>Details <small>Optional</small></legend>
         ${details.map(({ key, list }) => html`<label key=${key} class="new-field">${key} <input type="text" value=${draft.props[key] ?? ''} placeholder=${list ? 'Separate with commas' : ''}
           onInput=${(/** @type {Event} */ e) => set({ props: { ...draft.props, [key]: valueOf(e) } })} /></label>`)}
@@ -276,6 +359,7 @@ function NewNote({ scope, params }) {
         ${draft.folder === NEW_FOLDER && html`<label class="new-field">Its name <input type="text" value=${draft.newFolder} onInput=${(/** @type {Event} */ e) => set({ newFolder: valueOf(e) })} /></label>`}
       </div>
       ${h(EntryFeedback, { session, title: 'Not saved. That would start them out breaking the ladder.' })}
+      ${problem && html`<p class="new-hint is-problem" role="status">${problem}</p>`}
       <p class="new-hint">${picked && name && !twin ? html`Makes <code>${folder ? `${folder}/` : ''}${name}.md</code>${isNew(folder) ? ' in a new folder' : ''}`
         : !picked ? 'Pick what you’re adding to start.' : 'Give it a name and it’s ready. You can fill in the rest later.'}</p>
       <div class="new-actions">

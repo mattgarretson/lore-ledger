@@ -10,6 +10,7 @@ import { index, modelRead, world } from './data.js';
 import { foldIsOpen, noteUrl, record, setPage, strings } from './shared.js';
 import { Standing, biggestShot } from './advancement.js';
 import { aboutDay, eventAnchors, shortDate } from './calendar.js';
+import { GrowthNow } from './ability-parts.js';
 
 /** @typedef {import('../lib/types.js').DayView} DayView */
 /** @typedef {import('../lib/types.js').DayPerson} DayPerson */
@@ -216,6 +217,7 @@ function StepTable({ view, magic }) {
  * @property {boolean} approx  written with "~"
  * @property {string} [html]  a milestone's words, or their own version of an ability
  * @property {{ id: string, title: string }} [ability]
+ * @property {boolean} [progress]  a dated note on how their version of the ability came along
  */
 
 /** Every dated milestone and ability, by day. Each person's keep the order they're written in.
@@ -239,6 +241,14 @@ export function eventsByDay(magic) {
       if (a.day === null || !a.id) return;
       add(a.day, { ...who, anchor: abilities[i], key: `${person.id}:a${i}`, approx: a.approx, html: a.html, ability: { id: a.id, title: a.name } });
     });
+    person.abilities.forEach((a, i) => {
+      if (!a.id) return;
+      const ability = { id: a.id, title: a.name };
+      a.progress.forEach((p, j) => add(p.day, {
+        ...who, anchor: abilities[i], key: `${person.id}:a${i}p${j}`, approx: p.approx, ability, progress: true,
+        html: [p.level === null ? '' : p.softCap ? 'skill at soft cap.' : `skill ~${p.level}%.`, p.html].filter(Boolean).join(' '),
+      }));
+    });
   }
   return days;
 }
@@ -253,7 +263,9 @@ function EventLine({ event, person, broken }) {
     <span class="day-event-what">
       ${event.approx && html`<span class="day-approx" title="Around this day">~</span>`}
       <a href=${noteUrl(event.id, event.anchor)} data-note=${event.id}>${event.title}</a>
-      ${ability
+      ${ability && event.progress
+        ? html`, on <a href=${noteUrl(ability.id)} data-note=${ability.id}>${ability.title}</a>: <span class="day-own" dangerouslySetInnerHTML=${{ __html: event.html ?? '' }}></span>`
+        : ability
         ? html` ${usable ? 'learned' : 'has recorded'} <a href=${noteUrl(ability.id)} data-note=${ability.id}>${ability.title}</a>
           ${event.html && html` <span class="day-own" dangerouslySetInnerHTML=${{ __html: event.html }}></span>`}`
         : html`: <span dangerouslySetInnerHTML=${{ __html: event.html ?? '' }}></span>`}
@@ -324,7 +336,10 @@ function PersonCard({ person, view, magic }) {
       <h3><a href=${noteUrl(person.id)}>${person.title}</a></h3>
       ${magic && html`<${Standing} magic=${magic} now=${person.state} />`}
       <${ScaleLine} person=${person} view=${view} />
-      ${person.abilities.length > 0 && html`<p class="day-scale"><span class="power-label">Abilities</span> ${person.abilities.map((a, i) => html`${i ? ', ' : ''}<a href=${noteUrl(a.id)}>${a.title}</a>`)}</p>`}
+      ${person.abilities.length > 0 && html`<div class="day-scale day-abilities"><span class="power-label">Abilities</span>
+        <ul>${person.abilities.map((a) => html`<li key=${a.id}><a href=${noteUrl(a.id)}>${a.title}</a>
+          <${GrowthNow} growth=${a.growth} level=${a.level} since=${a.since} />
+          ${a.latest && html`<p class="day-latest">Latest: <span dangerouslySetInnerHTML=${{ __html: a.latest }}></span></p>`}</li>`)}</ul></div>`}
       ${toDrink.length > 0 && html`<p class="hub-sub">Still to drink: ${toDrink.join(', ')}.</p>`}
     </article>`;
 }
@@ -339,7 +354,9 @@ function validPerson(person) {
   return typeof person?.id === 'string' && typeof person.title === 'string'
     && Array.isArray(person.steps) && person.steps.every(s => Number.isSafeInteger(s?.day) && Number.isInteger(s?.step))
     && Array.isArray(person.colors) && person.colors.every(c => typeof c === 'string')
-    && Array.isArray(person.abilities) && person.abilities.every(a => typeof a?.id === 'string' && typeof a.title === 'string')
+    && Array.isArray(person.abilities) && person.abilities.every(a => typeof a?.id === 'string' && typeof a.title === 'string'
+      && Array.isArray(a.growth) && typeof a.latest === 'string' && (a.level === null || typeof a.level === 'number')
+      && (a.since === null || typeof a.since === 'number'))
     && Array.isArray(person.state?.drunk) && Array.isArray(person.state.colors) && Array.isArray(person.state.pairs);
 }
 

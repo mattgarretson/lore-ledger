@@ -1666,3 +1666,56 @@ body.panel-still main, body.panel-still .pair-panel, body.panel-still .matrix { 
   .day-row-name, .day-row-step, .day-tick { fill: CanvasText; }
   .day-summary { border: 1px solid CanvasText; border-left-width: 3px; }
 }
+
+/* An ability's Effects, Growth and Limitations (public/ability-parts.js, public/new-note.js) */
+.new-colors .color-toggle[aria-pressed="true"] { background: color-mix(in srgb, var(--c) 32%, var(--raised)); border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); }
+.color-check { margin-left: 2px; font-weight: 700; }
+.new-colors .color-toggle.outside-plan:not([aria-pressed="true"]) { opacity: .55; border-style: dashed; }
+.new-colors .new-hint { flex-basis: 100%; }
+.new-part { display: grid; gap: 8px; }
+.new-part legend { float: left; width: 100%; margin-bottom: 0; }
+.new-part .new-hint { margin-bottom: 2px; }
+.new-part-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.new-part-row > input[type="text"]:last-child { flex: 1 1 14rem; min-width: 0; }
+.new-part-kind { flex: 0 1 9rem; min-width: 6rem; }
+.new-part-percent { display: inline-flex; align-items: center; gap: 4px; }
+.new-part-percent input, .percent-input { width: 4.5rem; }
+.new-part .bullet-add { justify-self: start; }
+.ability-growth { list-style: none; margin: 4px 0 0; padding: 0; font: 400 0.9375rem/1.45 var(--label); color: var(--soft); }
+.character-sheet .ability-rows li > .ability-growth { grid-column: 2 / -1; }
+.adv-what .ability-growth { font-size: 0.875rem; }
+:is(.adv-list, .ability-uses, .day-abilities) :is(.ability-growth, .ability-progress) li { display: block; padding: 2px 0; border: 0; }
+.growth-level { font: var(--metadata); color: var(--muted); }
+.ability-progress { list-style: none; margin: 6px 0 0; padding: 0 0 0 12px; border-left: 2px solid var(--line); font: 400 0.9375rem/1.45 var(--label); color: var(--soft); }
+.ability-progress li { padding: 2px 0; border: 0; }
+.ability-progress .card-day { margin-right: 6px; font-weight: 600; }
+.ability-parts { margin: 18px 0 8px; }
+.ability-part-adds { display: flex; flex-wrap: wrap; gap: 8px; }
+.ability-part-adds .bullet-add { margin-top: 0; }
+.ability-parts .hub-sub { margin: 6px 0 0; }
+.day-abilities ul { list-style: none; margin: 2px 0 0; padding: 0; }
+.day-abilities li { margin: 2px 0 6px; }
+.day-abilities .ability-growth { margin-top: 0; font-size: 0.875rem; }
+.day-latest { margin: 0; font-size: 0.875rem; }
+.ability-learned { margin: 2px 0 0; font: var(--metadata); color: var(--muted); }
+.character-sheet .ability-rows li > .ability-learned { grid-column: 2 / -1; }
+/* How far along someone is: short labelled lines, no separators to puzzle over. */
+dl.ability-growth { margin: 6px 0 0; display: grid; gap: 2px; }
+dl.ability-growth > div { display: flex; flex-wrap: wrap; gap: 0 8px; }
+dl.ability-growth dt { font-weight: 600; color: var(--ink); }
+dl.ability-growth dt::after { content: ':'; }
+dl.ability-growth dd { margin: 0; }
+.growth-none { color: var(--muted); font-style: italic; }
+.ability-summary { display: block; color: var(--ink); font: var(--excerpt); }
+.own-label { font: var(--metadata); color: var(--muted); }
+/* Progress notes under an ability on a character's page, each with its own buttons in edit mode. */
+.adv-progress { flex-basis: 100%; padding-left: calc(76px + 2.2em + 24px); }
+.character-sheet .ability-rows li > .adv-progress { grid-column: 2 / -1; padding-left: 0; }
+.ability-progress .progress-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.ability-progress .progress-line .bullet-tools { margin-left: auto; }
+.progress-notes { padding-left: 1rem; font-size: 0.875rem; }
+.progress-notes p, .progress-notes ul { margin: 0; }
+@media (max-width: 720px) { .adv-progress { padding-left: 0; } }
+.ability-how { margin: 2px 0 0; font: 400 0.9375rem/1.45 var(--label); color: var(--soft); }
+.adv-learned { margin: 4px 0 0; padding: 8px 0 0; border: 0; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+.adv-learned legend { padding: 0; font: var(--control); }

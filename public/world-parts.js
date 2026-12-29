@@ -116,7 +116,8 @@ export function abilityNeeds(a) {
     return other ? `${chip(lead)} leading, seasoned with ${chip(other)}` : `${chip(lead)} leading, seasoned with a second color not listed yet`;
   }
   const combo = a.colors.length === 2 ? pairByKey(a.key) : tripleByKey(a.key);
-  return `${combo ? comboLink(combo) : chips(a.colors)}, fused`;
+  const colors = a.colors.map(chip).join('/');
+  return combo ? `Fused, ${comboLink(combo)} (${colors})` : `Fused, ${colors}`;
 }
 
 /** The day an ability was picked up, as written. */
