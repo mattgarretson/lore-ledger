@@ -123,7 +123,22 @@ Bronze received from the tower, signed N.Q. ^receipt
   ability('Promise Knot', 'Yellow', 'Bind a promise to a loop of cord.');
   ability('Rootcall', 'Green', 'Wake the nearest living root.');
   ability('Undertone', 'Blue', 'Hear what a singer left out.');
-  ability('Skipwake', 'Violet', 'Step across the wake without getting wet.');
+  ability('Skipwake', 'Violet', `Step across the wake without getting wet.
+
+## Effects
+
+- Sight: A violet shimmer at the ankles just before the step.
+- Sound: A slap like a sail filling.
+
+## Growth
+
+- At first: A boat length, with a long shimmer first.
+- Around 50%: Across the harbor mouth.
+- At soft cap: Anywhere on the bay they can see.
+
+## Limitations
+
+- Only over water.`);
   ability('Humming Coal', 'Red, Blue', 'Heat rises and falls with a familiar tune.', 'Red');
   ability('Ember Ear', 'Red, Blue', 'Hear the mood of the person who lit a fire.', 'Blue');
   ability('Harbor Chorus', 'Red, Blue', 'Send a tune to every burning lantern. See [[Tide song]].');
@@ -152,7 +167,7 @@ ${prose}
   person('Lis Wren', 'Rigger', 28, 'Yellow, Green', 'Ties an extra knot for every passenger lost.', `- Day 33: Drank Yellow.
 - ~Day 142: Yellow around 81%.`, '- Day 89: [[Promise Knot]]. Uses her own hair.');
   person('Orrin Pike', 'Pilot', 46, 'Violet, Orange', 'Claims he crossed the bay in a breath. Ada Rill timed him at two.', `- Day 4: Drank Violet.
-- Day 98: Violet at soft cap.`, '- [[Skipwake]]. Always lands facing west.');
+- Day 98: Violet at soft cap.`, '- [[Skipwake]]. Always lands facing west.\n  - Day 40: Around 50%. The slap is down to a whisper.');
   person('Mira Fen', 'Lamplighter', 29, 'Red, Blue', 'Heard the missing verse at [[Bell Quay]]. Still saving a seat for her brother.', `- Day 12: Drank Red. In the lamp room.
   - The wick went cold for a week.
 - Day 12: Red around 3%.
