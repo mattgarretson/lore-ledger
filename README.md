@@ -111,7 +111,7 @@ From those, the wiki works out:
 
 Color, pair and triple pages group who has them by how far along they are: planned, seasoning or growing, then fused or at the soft cap. The Cast table shows each character's step and what they have so far.
 
-A character's page shows where they stand in its card and lists their milestones under **Advancement** (see "A character's page" above). On the computer running the wiki, press **Edit character** at the top of the page, then **+ Add a milestone** opens a form: pick the day, what happened and the colors, add a note if you like, and it shows the exact line it will write before you save. It usually opens on a good guess at what comes next. A new milestone goes in day order, and the note gets an Advancement heading if it doesn't have one yet. Editing a milestone without changing its day keeps its place, even when several things happen on the same day. A new or moved milestone goes after the others on that day. Indented notes move with it, and **Delete** removes them too. If those notes have changed since you opened the page, the wiki refuses to move or delete them.
+A character's page shows where they stand in its card and lists their milestones under **Advancement** (see "A character's page" above). On the computer running the wiki, press **Edit character** at the top of the page, then **+ Add a milestone** opens a form: pick the day, what happened and the colors, and add a note if you like. It usually opens on a good guess at what comes next. A new milestone goes in day order, and the note gets an Advancement heading if it doesn't have one yet. Editing a milestone without changing its day keeps its place, even when several things happen on the same day. A new or moved milestone goes after the others on that day. Indented notes move with it, and **Delete** removes them too. If those notes have changed since you opened the page, the wiki refuses to move or delete them.
 
 Every change made through a form, button or bullet editor on a character's note must follow the same rules. If a change adds a problem, the wiki explains why and leaves your draft in place. These rules cover the following cases.
 
@@ -149,6 +149,34 @@ Led by: Red
 
 The rest of the note is what the ability does. Problems with these properties show at the top of the ability's own page.
 
+Three optional sections say more about it. Each is a heading with bullets, so it reads the same in Obsidian:
+
+```markdown
+## Effects
+
+- Sight: The flame leans toward her first.
+- Sound: A soft pop.
+
+## Growth
+
+- At first: One candle, close enough to touch.
+- Around 40%: Any candle in the room.
+- At soft cap: Every candle in the house.
+- Past soft cap: They stay lit in the rain.
+
+## Limitations
+
+- Only wicks that have burned before.
+```
+
+- **Effects:** what people notice when it's used. Start each bullet with the kind, like `Sight:`, `Sound:`, `Smell:` or `Feel:`. Any word works.
+- **Growth:** what it can do at each level. Each bullet starts with a stage: `At first:`, `Around 40%:` (any level under 100), `At soft cap:` or `Past soft cap:`. Write only the stages you know. A bullet that doesn't start with a stage is flagged on the ability's page.
+  - Stages follow each person's own skill with the ability, not their colors. Someone at 40% Red who has only ever thrown sparks starts lighting far candles from scratch. Their skill starts at 0% on the day they pick it up and changes only when a progress note gives a new level (see below).
+  - Start a bullet with one of the ability's colors, like `Violet around 20%:`, for something that grows with their level in that color instead, such as what a seasoning does as the seasoning color grows.
+- **Limitations:** what it can't do, or what it costs.
+
+The ability's page shows these sections like the rest of the note. On the computer running the wiki, **+ Add a growth stage** opens a small form that writes the bullet in order among the others, and **+ Add an effect** and **+ Add a limitation** start those sections if the note doesn't have them yet. Once a section is there, change its bullets in place like any other list.
+
 A character picks one up with a line under an `Abilities` heading in their own note, starting with a link, with the day before it if you know it:
 
 ```markdown
@@ -159,17 +187,38 @@ A character picks one up with a line under an `Abilities` heading in their own n
 - [[Something Not Written Yet]]
 ```
 
-Anything after the link is that character's own version. The link is the connection: one ability note can be used by any number of characters. How strong each person's version is doesn't go in the ability. It comes from their own color levels on that day, which their milestones already give. Give something its own ability note only when what it does is actually different.
+Anything after the link is that character's own version. The link is the connection: one ability note can be used by any number of characters.
 
-On the computer running the wiki, pressing **Edit character** on a character's page adds what each ability needs to their **Abilities** list, with buttons to change it. Anything else written in the Abilities section shows after the list. **+ Add an ability** opens a form: pick the ability (the ones that use only their planned colors come first), the day if you know it, and their own version if they have one. It shows the exact line before you save. Same-day edits and edits to undated entries keep their original place. A change of day keeps the alias, punctuation and spacing after the link. If the order changes, the line moves together with its indented notes. **Delete** removes both. Undated entries go last when added. If the ability doesn’t have a note yet, **Make a new one** opens the form for one, then brings you back here with it picked.
+How their version comes along goes in dated notes indented under its line. A note can start with their skill with it, `Around 30%.` or `At soft cap.`, like a milestone. Skill starts at 0% on the day they pick it up and stays at the last level written until a later note gives another. The wiki doesn't guess in between, because skill doesn't grow at any set rate: it shows the level with the day it was written, like "about 30% as of Day 90". Skill is its own scale, so it's never compared with their color levels:
 
-Each line is checked against that character's plan and climb, on its day, or as far as their milestones go if no day is written. Using a color that isn't in their `Colors`, a color they haven't drunk yet by then, a fused ability before the dual system is built, or a seasoning ability led by the other color before the pair is fused, isn't saved from the form, and the form says why, like the milestone form. Typed in Obsidian, it's flagged like any other mistake: on their page and under Needs fixing. So is a line that doesn't start with a link, a link to a note that isn't an ability, or the same ability listed twice (how someone's version changes over time belongs in its one line). Deleting a milestone or removing a color from `Colors` that one of their abilities depends on is refused too. A link to an ability note that doesn't exist yet just shows under Notes to write.
+```markdown
+- Day 12: [[Far Candle]]. Smoky at first.
+  - Day 90: Around 30%. Barely any smoke now.
+  - Day 300: No smoke at all.
+- Day 540: [[Flare]]
+  - Day 600: Around 30%. Can hold it for a breath.
+```
+
+How they learned it can go in a `Learned:` note under the ability, first among its notes:
+
+```markdown
+- Day 395: [[Flare]]. Hers comes out blue at the edges.
+  - Learned: Taught by [[Mira Fen]]. First tried Day 390. Three nights of practice first.
+```
+
+It starts with how, if you say: `Taught by [[Someone]].` (or just `Taught.`), `Worked it out alone.`, or `Worked it out after hearing of [[Someone]] using it.` (or `of someone`). Then `First tried Day 390.` if they tried before it worked, and anything else about how it went. Their page and the ability's page show it, with how many days it took from the first try. A first try after the day it worked, or before they drank its colors, is flagged.
+
+Indented notes without a day are your own and aren't read. A dated note is flagged if it's from before the day they picked the ability up, or from a day the ladder says they couldn't use it yet (like before they drank its color, which also catches an ability with no day written), and so is a level of 100% or more. The **Add progress** form won't save any of those. Their page and the ability's page also show their level in its colors on the day they learned it, like "Learned at Violet about 40%", from their milestones. How strong each person's version is doesn't go in the ability. It comes from their own color levels on that day, which their milestones already give. Give something its own ability note only when what it does is actually different.
+
+On the computer running the wiki, pressing **Edit character** on a character's page adds what each ability needs to their **Abilities** list, with buttons to change it. Anything else written in the Abilities section shows after the list. **+ Add an ability** opens a form: pick the ability, the day if you know it, and their own version if they have one. The list only has abilities in the colors they plan to drink: **Can use now** for the ones their milestones allow, and **Eligible in future**, greyed out with the reason, for the ones that need something they haven't got yet, like a color not drunk or a pair not fused. Abilities they already have aren't offered again. A fused ability shows its pair, like "fused, Canticle (Red/Blue)". Once you pick one, a line under it says when they drank each of its colors and the first day they could use it, and a day before that is pointed out as you type it. The ability form also asks how they learned it: the way (taught by someone, worked out alone, worked out after hearing of someone using it, or some other way), who if it fits, the day they first tried it if that was earlier, and how it went. All of it is optional, and it's written as the `Learned:` note. **Add progress** beside an ability adds a dated note under it, in day order, with their skill with it then, which the form always asks for. Each progress note is listed under its ability with its own **Edit** and **Delete**. Changing its day moves it into day order, with anything indented under it, and deleting it takes that with it too (the wiki asks first). Same-day edits and edits to undated entries keep their original place. A change of day keeps the alias, punctuation and spacing after the link. If the order changes, the line moves together with its indented notes. **Delete** removes both. Undated entries go last when added. If the ability doesn’t have a note yet, **Make a new one** opens the form for one, then brings you back here with it picked.
+
+Each line is checked against that character's plan and climb, on its day, or as far as their milestones go if no day is written. Using a color that isn't in their `Colors`, a color they haven't drunk yet by then, a fused ability before the dual system is built, or a seasoning ability led by the other color before the pair is fused, isn't saved from the form, and the form says why, like the milestone form. Typed in Obsidian, it's flagged like any other mistake: on their page and under Needs fixing. So is a line that doesn't start with a link, a link to a note that isn't an ability, or the same ability listed twice (how someone's version changes over time belongs in dated notes under its one line). Deleting a milestone or removing a color from `Colors` that one of their abilities depends on is refused too. A link to an ability note that doesn't exist yet just shows under Notes to write.
 
 Where abilities show up:
-- **The ability's page:** what it needs, and everyone who uses it, with their day and their own version.
-- **A character's page:** in the card, with their day and own version, and in the Abilities list in edit mode, with what each needs.
+- **The ability's page:** what it needs, and everyone who uses it, with their day, their own version, the Growth stage they've reached, their colors when they learned it and their progress notes.
+- **A character's page:** in the card and the Abilities list, with their day, a line on what the ability does (the first paragraph of its note), their own version, their skill with it and what it lets them do now, and in edit mode, what each needs.
 - **Color, pair and triple pages:** an Abilities section listing the ones that use them. **New ability** there starts one with those colors filled in, and brings you back when it’s saved. Every color has the section, even with nothing in it yet. Once any of the abilities listed has a theme, they’re grouped under theme headings, with **No theme yet** at the end.
-- **On a day:** each card lists the abilities that character had picked up by then and could use.
+- **On a day:** each card lists the abilities that character had picked up by then and could use, with the Growth stage they'd reached and their latest progress note by then. Progress notes are events of their own, so **Earlier event** and **Later event** stop on them.
 
 ### Looking at one day
 
@@ -304,7 +353,8 @@ On a note's own page, bullets also have **Add below** and **Add sub-bullet**, an
 
 A name is enough for most notes. The rest can wait:
 - **What are you adding?** lists characters, abilities and any other type you have more than one note of. **Something else** takes any type you like. A **Plain note** has no type.
-- **Colors** are asked for on characters (the ones they plan to drink, in order, up to three) and abilities (at least one). An ability with two colors also asks how they work together: **Fused**, or one leading with some of the other.
+- **Colors** are asked for on characters (the ones they plan to drink, in order, up to three) and abilities (at least one). An ability with two colors also asks how they work together: **Fused**, or one leading with some of the other. A new ability made from a character's page starts with their color picked if they plan only one, and fades the colors outside their plan.
+- **Effects**, **Growth** and **Limitations** are asked for on abilities, and can all be left empty. Effects start with a Sight and a Sound box, and **+ Another kind** adds more. Growth starts with At first, At soft cap and Past soft cap, and **+ Another stage** adds one at a level. See "Abilities" for how each is written.
 - **Themes** are asked for on abilities, and can be left empty. Give one as many as fit, with commas between them: a firework could be `Light, Sound`, and it’s listed under both. There’s a button for each theme those colors already use, and typing suggests the rest.
 - **Details** are the properties at least half of your notes of that kind have, like Age or Group. Leave any of them empty and it’s left out.
 - **Folder** starts where most notes of that kind already are. Pick another, or **New folder…** to make one.
