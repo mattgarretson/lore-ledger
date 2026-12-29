@@ -83,7 +83,7 @@ test('same-day edit stays above its sibling and carries commentary, ability alia
   expect(await wiki.read(mira)).toBe(before.replace('In the lamp room.', 'At dawn.').replace('A pinprick under her nail.', 'Only when singing.'));
 });
 
-test('date-only edits preview and save the original Markdown wording', async ({ page, wiki }) => {
+test('date-only edits save the original Markdown wording', async ({ page, wiki }) => {
   const skill = '- Day 30: [[Wicklight|Thumb star]] — -3 points  below  zero.  ';
   const milestone = '- Day 12:  Drank RED! At `a  b`.  ';
   const before = await wiki.outside(mira, text => text.replace(/- Day 30:.*/, skill)
@@ -94,12 +94,10 @@ test('date-only edits preview and save the original Markdown wording', async ({ 
   await expect(version(page)).toHaveValue('-3 points  below  zero.');
   await skills(page).getByLabel('Day', { exact: true }).fill('31');
   const moved = skill.replace('30', '31');
-  expect(await skills(page).locator('.adv-preview code').textContent()).toBe(moved);
   await change(page, 'ability', button(skills(page), 'Save change'));
   await button(entry(climb(page), 'Drank RED!'), 'Edit').click();
   await climb(page).getByLabel('Day', { exact: true }).fill('11');
   const earlier = milestone.replace('12', '11');
-  expect(await climb(page).locator('.adv-preview code').textContent()).toBe(earlier);
   await change(page, 'milestone', button(climb(page), 'Save change'));
   expect(await wiki.read(mira)).toBe(before.replace(skill, moved).replace(milestone, earlier));
 });

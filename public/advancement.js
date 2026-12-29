@@ -5,7 +5,7 @@ import { h } from 'preact';
 import { ColorChip, StoryDay } from './components.js';
 import { html } from 'htm/preact';
 import { DraftBook } from './drafts.js';
-import { EntryFeedback, EntryHead, fileName, useEntryForm, useEntryPanel } from './entry-form.js';
+import { EntryFeedback, EntryHead, useEntryForm, useEntryPanel } from './entry-form.js';
 import { save, showFailure } from './data.js';
 import { eventAnchors } from './calendar.js';
 import { useEditing } from './edit-mode.js';
@@ -269,7 +269,7 @@ function MilestoneForm({ person, magic, session, onDone }) {
       </div>
       <label class="adv-note">Note, if any <input type="text" value=${draft.note} placeholder="Where, how, what it felt like" onInput=${(/** @type {Event} */ e) => set({ note: valueOf(e) })} /></label>
       ${h(EntryFeedback, { session, title: 'Not saved. That breaks the ladder.' })}
-      <p class="adv-preview">${words && dayOk ? html`Writes to ${fileName(session.note)} <code>${original?.raw.match(/^[-*+]\s+/)?.[0] ?? '- '}${draft.approx ? '~' : ''}Day ${Number(draft.day)}:${words}</code>` : 'Pick a day and fill in what happened.'}</p>
+      ${!(words && dayOk) && html`<p class="adv-preview">Pick a day and fill in what happened.</p>`}
       <div class="adv-row">
         <button type="submit" class="decide-save" disabled=${!words || !dayOk || busy}>${session.pending ? 'Saving…' : original ? 'Save change' : 'Add milestone'}</button>
         <button type="button" class="button-plain" onClick=${close}>Cancel</button>

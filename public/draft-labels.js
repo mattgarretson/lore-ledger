@@ -20,6 +20,7 @@ function label(draft) {
     const name = read(value, 'ability').split('/').pop();
     return (target ? 'Ability' : 'New ability') + (name ? `: ${name}` : '') + (day ? `, Day ${day}` : '');
   }
+  if (draft.kind === 'ability progress') return (read(target, 'editing') || (target && typeof target === 'object' && 'editing' in target && target.editing) ? 'Progress note' : 'New progress note') + (read(value, 'day') ? `: Day ${read(value, 'day')}` : '');
   if (draft.kind === 'bullet') {
     const words = read(target, 'raw').replace(/^\s*(?:[-*+]|\d+[.)])\s+(?:\[.\]\s+)?/, '');
     const action = read(target, 'action');
