@@ -1,4 +1,3 @@
-import { html } from 'htm/preact';
 import { useRef, useState } from 'preact/hooks';
 
 /** @typedef {import('./drafts.js').DraftState & {value:string}} ReviewDraft */
@@ -24,20 +23,21 @@ export function ReviewNote({ id, label, rows, placeholder, busy, original, find,
     redraw(n => n + 1);
     box.current?.focus();
   };
-  return html`
-    <label class="pick-label" for=${id}>${label}</label>
-    <textarea id=${id} ref=${box} rows=${rows} placeholder=${placeholder} readOnly=${busy}
-      data-draft=${draft?.serial} value=${draft?.value ?? original} onInput=${input}
-      aria-describedby=${issue ? id + '-error' : undefined}></textarea>
-    ${discard && draft && html`<button type="button" class="button-plain" disabled=${busy} onClick=${reset}>Discard review draft</button>`}
-    ${issue && html`<p class="pick-message" id=${id + '-error'} role="alert">${issue} Your text is still here to copy.</p>`}`;
+  return <>
+    <label class="pick-label" for={id}>{label}</label>
+    <textarea id={id} ref={box} rows={rows} placeholder={placeholder} readOnly={busy}
+      data-draft={draft?.serial} value={draft?.value ?? original} onInput={input}
+      aria-describedby={issue ? id + '-error' : undefined}></textarea>
+    {discard && draft && <button type="button" class="button-plain" disabled={busy} onClick={reset}>Discard review draft</button>}
+    {issue && <p class="pick-message" id={id + '-error'} role="alert">{issue} Your text is still here to copy.</p>}
+  </>;
 }
 
 /** @param {{label:string, message:string, busy:boolean, undo:()=>void, about?:string}} props
  *   about  what the button puts back, when the message alone doesn't say */
 export function UndoBar({ label, message, busy, undo, about }) {
-  return html`<p class="pick-undo"><span><span role="status">${message}</span>${about && html` <small>${about}</small>`}</span>
-    <button type="button" class="button-plain" disabled=${busy} onClick=${undo}>${label}</button></p>`;
+  return (<p class="pick-undo"><span><span role="status">{message}</span>{about && <> <small>{about}</small></>}</span>
+    <button type="button" class="button-plain" disabled={busy} onClick={undo}>{label}</button></p>);
 }
 
 /** Follow a replaced card only if the user hasn't moved on during the request.
