@@ -4,7 +4,6 @@
 // Drawn with Preact: the page leaves an empty element and loadDay wires the root.
 import { h } from 'preact';
 import { mountRoot } from './components.js';
-import { html } from 'htm/preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { index, modelRead, world } from './data.js';
 import { foldIsOpen, noteUrl, record, setPage, strings } from './shared.js';
@@ -111,10 +110,10 @@ function LadderChart({ view, magic, day, span, onDay, interaction, calendar }) {
   const climbs = useMemo(() => people.map((p, i) => {
     const stretches = stretchesOf(p.steps, drinks.get(p.id) ?? [], { from, to });
     const line = stretches.map((s, n) => `${n ? '' : `M${x(s.from)},${y(i, 0)}`} V${y(i, s.step)} H${x(s.to)}`).join('');
-    return html`${stretches.map((s) => s.colors.map((color, n) => {
+    return <>{stretches.map((s) => s.colors.map((color, n) => {
       const band = (y(i, 0) - y(i, s.step)) / s.colors.length;
-      return html`<rect key=${s.from + color} class="day-fill" fill=${view.hexes[color]} x=${x(s.from)} width=${x(s.to) - x(s.from)} y=${y(i, 0) - band * (n + 1)} height=${band} />`;
-    }))}${line && html`<path class="day-line" d=${line} />`}`;
+      return <rect key={s.from + color} class="day-fill" fill={view.hexes[color]} x={x(s.from)} width={x(s.to) - x(s.from)} y={y(i, 0) - band * (n + 1)} height={band} />;
+    }))}{line && <path class="day-line" d={line} />}</>;
   }), [people, drinks, view.hexes, from, to, width]);
 
   /** Where the pointer is, in days and rows. @param {PointerEvent} e */
@@ -148,61 +147,66 @@ function LadderChart({ view, magic, day, span, onDay, interaction, calendar }) {
 
   const hovered = hover && people[hover.row];
   const hoveredColors = hover && hovered ? (drinks.get(hovered.id) ?? []).filter((d) => d.day <= hover.day).map((d) => d.color) : [];
-  return html`
-    <div class="day-chart" ref=${box}>
-      <svg viewBox=${`0 0 ${width} ${height}`} width="100%" height=${height} role="img"
+  return (
+    <div class="day-chart" ref={box}>
+      <svg viewBox={`0 0 ${width} ${height}`} width="100%" height={height} role="img"
         aria-label="Everyone’s ladder step over time. The table below has the same numbers."
-        onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up} onLostPointerCapture=${up} onPointerLeave=${() => setHover(null)}>
-        ${ticks.map((t) => html`<line key=${`g${t}`} class="day-grid" x1=${x(t)} x2=${x(t)} y1=${AXIS} y2=${height} />`)}
-        ${people.map((p, i) => {
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onPointerLeave={() => setHover(null)}>
+        {ticks.map((t) => <line key={`g${t}`} class="day-grid" x1={x(t)} x2={x(t)} y1={AXIS} y2={height} />)}
+        {people.map((p, i) => {
           const now = stepAt(p.steps, day);
-          return html`
-            <g key=${p.id}>
-              <line class="day-rule" x1="0" x2=${width} y1=${rowTop(i) + 0.5} y2=${rowTop(i) + 0.5} />
-              <text class="day-row-name" x="0" y=${rowTop(i) + ROW / 2} dy="0.35em">${p.title.length > longest ? `${p.title.slice(0, longest - 1)}…` : p.title}</text>
-              ${climbs[i]}
-              <text class="day-row-step" x=${width} y=${rowTop(i) + ROW / 2} dy="0.35em" text-anchor="end">${now ? `Step ${now}` : 'Not yet'}</text>
-            </g>`;
+          return (
+            <g key={p.id}>
+              <line class="day-rule" x1="0" x2={width} y1={rowTop(i) + 0.5} y2={rowTop(i) + 0.5} />
+              <text class="day-row-name" x="0" y={rowTop(i) + ROW / 2} dy="0.35em">{p.title.length > longest ? `${p.title.slice(0, longest - 1)}…` : p.title}</text>
+              {climbs[i]}
+              <text class="day-row-step" x={width} y={rowTop(i) + ROW / 2} dy="0.35em" text-anchor="end">{now ? `Step ${now}` : 'Not yet'}</text>
+            </g>
+          );
         })}
-        <line class="day-rule" x1="0" x2=${width} y1=${height - 0.5} y2=${height - 0.5} />
-        ${ticks.filter((t) => Math.abs(x(t) - x(day)) > 28).map((t) => html`<text key=${`t${t}`} class="day-tick" x=${x(t)} y=${AXIS - 9} text-anchor="middle">${t}</text>`)}
-        <text class="day-tick is-chosen" x=${x(day)} y=${AXIS - 9} text-anchor="middle">${day}</text>
-        ${hover && !interaction.dragging && hover.day !== day && html`<line class="day-ghost" x1=${x(hover.day)} x2=${x(hover.day)} y1=${AXIS} y2=${height} />`}
+        <line class="day-rule" x1="0" x2={width} y1={height - 0.5} y2={height - 0.5} />
+        {ticks.filter((t) => Math.abs(x(t) - x(day)) > 28).map((t) => <text key={`t${t}`} class="day-tick" x={x(t)} y={AXIS - 9} text-anchor="middle">{t}</text>)}
+        <text class="day-tick is-chosen" x={x(day)} y={AXIS - 9} text-anchor="middle">{day}</text>
+        {hover && !interaction.dragging && hover.day !== day && <line class="day-ghost" x1={x(hover.day)} x2={x(hover.day)} y1={AXIS} y2={height} />}
         <g class="day-marker">
-          <line x1=${x(day)} x2=${x(day)} y1=${AXIS - 4} y2=${height} />
+          <line x1={x(day)} x2={x(day)} y1={AXIS - 4} y2={height} />
         </g>
       </svg>
-      ${hover && hovered && html`
-        <div class="day-tip" style=${`left:${Math.min(hover.x + 14, width - 200)}px;top:${hover.y + 14}px`}>
-          <strong>Day ${hover.day}${shortDate(hover.day, calendar) ? ` · ${shortDate(hover.day, calendar)}` : ''}</strong>
-          <span>${hovered.title}: ${(() => {
+      {hover && hovered && (
+        <div class="day-tip" style={`left:${Math.min(hover.x + 14, width - 200)}px;top:${hover.y + 14}px`}>
+          <strong>Day {hover.day}{shortDate(hover.day, calendar) ? ` · ${shortDate(hover.day, calendar)}` : ''}</strong>
+          <span>{hovered.title}: {(() => {
             const s = stepAt(hovered.steps, hover.day);
             return s ? `step ${s}, ${view.stepNames[s - 1]}` : 'not a drinker yet';
           })()}</span>
-          ${hoveredColors.length > 0 && html`<span>${hoveredColors.join(', ')}</span>`}
-          ${hover.day !== day && html`<small>Click to see this day</small>`}
-        </div>`}
-    </div>`;
+          {hoveredColors.length > 0 && <span>{hoveredColors.join(', ')}</span>}
+          {hover.day !== day && <small>Click to see this day</small>}
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** The same record as the chart, for reading rather than looking. @param {{ view: DayView, magic: Snapshot['magic'] }} props */
 function StepTable({ view, magic }) {
   const drinks = drinksOf(magic);
-  return html`
-  <details class="fold day-table" data-fold="day-table" open=${foldIsOpen('day-table')}>
+  return (
+  <details class="fold day-table" data-fold="day-table" open={foldIsOpen('day-table')}>
     <summary>The chart as a table</summary>
     <table>
       <thead><tr><th>Character</th><th>When their step changed</th><th>Colors drunk</th></tr></thead>
       <tbody>
-        ${view.people.map((p) => html`
-          <tr key=${p.id}>
-            <td>${p.title}</td>
-            <td>${p.steps.length ? p.steps.map((s) => `Day ${s.day}: step ${s.step}`).join(' · ') : 'No milestones yet'}</td>
-            <td>${(drinks.get(p.id) ?? []).map((d) => `Day ${d.day}: ${d.color}`).join(' · ') || 'None yet'}</td>
-          </tr>`)}
+        {view.people.map((p) => (
+          <tr key={p.id}>
+            <td>{p.title}</td>
+            <td>{p.steps.length ? p.steps.map((s) => `Day ${s.day}: step ${s.step}`).join(' · ') : 'No milestones yet'}</td>
+            <td>{(drinks.get(p.id) ?? []).map((d) => `Day ${d.day}: ${d.color}`).join(' · ') || 'None yet'}</td>
+          </tr>
+        ))}
       </tbody>
     </table>
-  </details>`;
+  </details>
+  );
 }
 
 /* ---------- what happened on the chosen day ---------- */
@@ -259,20 +263,20 @@ function EventLine({ event, person, broken }) {
   const { ability } = event;
   const usable = ability && person?.abilities.some((a) => a.id === ability.id);
   const step = !person ? '' : person.state.step ? `Step ${person.state.step}` : 'Not yet';
-  return html`<li>
+  return (<li>
     <span class="day-event-what">
-      ${event.approx && html`<span class="day-approx" title="Around this day">~</span>`}
-      <a href=${noteUrl(event.id, event.anchor)} data-note=${event.id}>${event.title}</a>
-      ${ability && event.progress
-        ? html`, on <a href=${noteUrl(ability.id)} data-note=${ability.id}>${ability.title}</a>: <span class="day-own" dangerouslySetInnerHTML=${{ __html: event.html ?? '' }}></span>`
+      {event.approx && <span class="day-approx" title="Around this day">~</span>}
+      <a href={noteUrl(event.id, event.anchor)} data-note={event.id}>{event.title}</a>
+      {ability && event.progress
+        ? <>, on <a href={noteUrl(ability.id)} data-note={ability.id}>{ability.title}</a>: <span class="day-own" dangerouslySetInnerHTML={{ __html: event.html ?? '' }}></span></>
         : ability
-        ? html` ${usable ? 'learned' : 'has recorded'} <a href=${noteUrl(ability.id)} data-note=${ability.id}>${ability.title}</a>
-          ${event.html && html` <span class="day-own" dangerouslySetInnerHTML=${{ __html: event.html }}></span>`}`
-        : html`: <span dangerouslySetInnerHTML=${{ __html: event.html ?? '' }}></span>`}
-      ${broken && html` <a class="day-fix" href="/open#needs-fixing">Needs fixing</a>`}
+        ? <> {usable ? 'learned' : 'has recorded'} <a href={noteUrl(ability.id)} data-note={ability.id}>{ability.title}</a>
+          {event.html && <> <span class="day-own" dangerouslySetInnerHTML={{ __html: event.html }}></span></>}</>
+        : <>: <span dangerouslySetInnerHTML={{ __html: event.html ?? '' }}></span></>}
+      {broken && <> <a class="day-fix" href="/open#needs-fixing">Needs fixing</a></>}
     </span>
-    ${step && html`<span class="day-event-step">${step}</span>`}
-  </li>`;
+    {step && <span class="day-event-step">{step}</span>}
+  </li>);
 }
 
 /**
@@ -308,16 +312,17 @@ function DaySummary({ view, magic, day, failed, interaction }) {
   const shown = open ? events : events.slice(0, 1);
   const people = new Map(view.people.map((p) => [p.id, p]));
   const broken = new Set((magic?.people ?? []).filter((p) => p.problems.length).map((p) => p.id));
-  return html`
-    <section class="day-summary" ref=${box} aria-label="What happened" style=${held.current ? `height:${held.current}px;overflow:hidden` : ''}>
-      <h2>${failed && view.day !== day ? `On Day ${view.day}` : 'On this day'}</h2>
-      ${loading
-        ? html`<p class="day-quiet" role="status">Updating to Day ${day}…</p>`
+  return (
+    <section class="day-summary" ref={box} aria-label="What happened" style={held.current ? `height:${held.current}px;overflow:hidden` : ''}>
+      <h2>{failed && view.day !== day ? `On Day ${view.day}` : 'On this day'}</h2>
+      {loading
+        ? <p class="day-quiet" role="status">Updating to Day {day}…</p>
         : events.length
-          ? html`<ul>${shown.map((e) => h(EventLine, { key: e.key, event: e, person: people.get(e.id), broken: broken.has(e.id) }))}</ul>`
-          : html`<p class="day-quiet">Nothing is recorded on this day.</p>`}
-      ${events.length > 1 && html`<button type="button" class="button-plain" aria-expanded=${open} onClick=${() => setOpen(!open)}>${open ? 'Show fewer' : `Show all ${events.length}`}</button>`}
-    </section>`;
+          ? <ul>{shown.map((e) => h(EventLine, { key: e.key, event: e, person: people.get(e.id), broken: broken.has(e.id) }))}</ul>
+          : <p class="day-quiet">Nothing is recorded on this day.</p>}
+      {events.length > 1 && <button type="button" class="button-plain" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Show fewer' : `Show all ${events.length}`}</button>}
+    </section>
+  );
 }
 
 /* ---------- one character on the chosen day ---------- */
@@ -325,23 +330,24 @@ function DaySummary({ view, magic, day, failed, interaction }) {
 /** How big their biggest shot is, in the Scale section's words. @param {{ person: DayPerson, view: DayView }} props */
 function ScaleLine({ person, view }) {
   const text = biggestShot(person.tier, person.state, view.scale);
-  return text ? html`<p class="day-scale"><span class="power-label">Biggest shot</span> ${text}</p>` : null;
+  return text ? <p class="day-scale"><span class="power-label">Biggest shot</span> {text}</p> : null;
 }
 
 /** @param {{ person: DayPerson, view: DayView, magic:Snapshot['magic'] }} props */
 function PersonCard({ person, view, magic }) {
   const toDrink = person.colors.filter((c) => !person.state.drunk.includes(c));
-  return html`
+  return (
     <article class="day-card">
-      <h3><a href=${noteUrl(person.id)}>${person.title}</a></h3>
-      ${magic && html`<${Standing} magic=${magic} now=${person.state} />`}
-      <${ScaleLine} person=${person} view=${view} />
-      ${person.abilities.length > 0 && html`<div class="day-scale day-abilities"><span class="power-label">Abilities</span>
-        <ul>${person.abilities.map((a) => html`<li key=${a.id}><a href=${noteUrl(a.id)}>${a.title}</a>
-          <${GrowthNow} growth=${a.growth} level=${a.level} since=${a.since} />
-          ${a.latest && html`<p class="day-latest">Latest: <span dangerouslySetInnerHTML=${{ __html: a.latest }}></span></p>`}</li>`)}</ul></div>`}
-      ${toDrink.length > 0 && html`<p class="hub-sub">Still to drink: ${toDrink.join(', ')}.</p>`}
-    </article>`;
+      <h3><a href={noteUrl(person.id)}>{person.title}</a></h3>
+      {magic && <Standing magic={magic} now={person.state} />}
+      <ScaleLine person={person} view={view} />
+      {person.abilities.length > 0 && (<div class="day-scale day-abilities"><span class="power-label">Abilities</span>
+        <ul>{person.abilities.map((a) => (<li key={a.id}><a href={noteUrl(a.id)}>{a.title}</a>
+          <GrowthNow growth={a.growth} level={a.level} since={a.since} />
+          {a.latest && <p class="day-latest">Latest: <span dangerouslySetInnerHTML={{ __html: a.latest }}></span></p>}</li>))}</ul></div>)}
+      {toDrink.length > 0 && <p class="hub-sub">Still to drink: {toDrink.join(', ')}.</p>}
+    </article>
+  );
 }
 
 /* ---------- the page ---------- */
@@ -414,43 +420,45 @@ function DayPage({ initial, scope, interaction }) {
   const later = view.days.find((d) => d > day);
   const pick = (/** @type {number} */ d) => setDay(Math.max(0, Math.round(d)));
 
-  return html`
+  return <>
     <header class="note-head">
       <div class="eyebrow">The ladder</div>
-      <h1>Day ${day}</h1>
-      ${aboutDay(day, calendar) && html`<p class="day-about">${aboutDay(day, calendar)}</p>`}
-      ${failed && html`<p role="alert" class="message">The wiki couldn’t load this day, so the cards below are for Day ${view.day}. <button type="button" class="button-plain" onClick=${() => { field.current?.focus(); retry(n => n + 1); }}>Try this day again</button></p>`}
+      <h1>Day {day}</h1>
+      {aboutDay(day, calendar) && <p class="day-about">{aboutDay(day, calendar)}</p>}
+      {failed && <p role="alert" class="message">The wiki couldn’t load this day, so the cards below are for Day {view.day}. <button type="button" class="button-plain" onClick={() => { field.current?.focus(); retry(n => n + 1); }}>Try this day again</button></p>}
     </header>
     <div class="day-picker">
-      <label>Day <input ref=${field} type="number" min="0" step="1" value=${day}
-        onInput=${(/** @type {InputEvent} */ e) => {
+      <label>Day <input ref={field} type="number" min="0" step="1" value={day}
+        onInput={(/** @type {InputEvent} */ e) => {
           const typed = /** @type {HTMLInputElement} */ (e.currentTarget).value;
           // An empty box is someone about to type a new day, not Day 0.
           const n = Number(typed);
           if (typed.trim() !== '' && Number.isSafeInteger(n) && n >= 0) pick(n);
         }} /></label>
-      <input type="range" min=${span.from} max=${span.to} step="1" value=${day} aria-label="Day"
-        onInput=${(/** @type {InputEvent} */ e) => pick(Number(/** @type {HTMLInputElement} */ (e.currentTarget).value))} />
+      <input type="range" min={span.from} max={span.to} step="1" value={day} aria-label="Day"
+        onInput={(/** @type {InputEvent} */ e) => pick(Number(/** @type {HTMLInputElement} */ (e.currentTarget).value))} />
       <span class="day-jumps">
-        <button type="button" class="button-plain" disabled=${earlier === undefined} onClick=${() => earlier !== undefined && pick(earlier)}>‹ Earlier event</button>
-        <button type="button" class="button-plain" disabled=${later === undefined} onClick=${() => later !== undefined && pick(later)}>Later event ›</button>
+        <button type="button" class="button-plain" disabled={earlier === undefined} onClick={() => earlier !== undefined && pick(earlier)}>‹ Earlier event</button>
+        <button type="button" class="button-plain" disabled={later === undefined} onClick={() => later !== undefined && pick(later)}>Later event ›</button>
       </span>
     </div>
-    ${h(DaySummary, { view, magic, day, failed, interaction })}
+    {h(DaySummary, { view, magic, day, failed, interaction })}
     <div class="hub-bar day-history">
       <h2 class="hub-h">Step history</h2>
-      <p>${view.people.length} ${view.people.length === 1 ? 'character' : 'characters'} · ${view.days.length ? `Events from Day ${view.days[0]} to Day ${view.days.at(-1)}` : 'No dated milestones or abilities yet. Add them from a character’s page.'}</p>
+      <p>{view.people.length} {view.people.length === 1 ? 'character' : 'characters'} · {view.days.length ? `Events from Day ${view.days[0]} to Day ${view.days.at(-1)}` : 'No dated milestones or abilities yet. Add them from a character’s page.'}</p>
     </div>
-    ${view.people.length === 0
-      ? html`<p class="hub-sub">No character notes yet.</p>`
-      : html`
-        ${h(LadderChart, { view, magic, day, span, onDay: pick, interaction, calendar })}
-        <p class="hub-sub">Each row climbs as that character moves up the ladder, from nothing to step ${view.stepNames.length}, filled with the colors they’d drunk by then. Drag the marker, or click a row, to choose a day.</p>
-        <${StepTable} view=${view} magic=${magic} />
-        ${view.day !== day && !failed
-          ? html`<p role="status">Updating cards for Day ${day}…</p>`
-          : html`<h2 class="hub-h">Everyone on Day ${view.day}</h2>
-            <div class="day-cards">${view.people.map((p) => h(PersonCard, { key: p.id, person: p, view, magic }))}</div>`}`}`;
+    {view.people.length === 0
+      ? <p class="hub-sub">No character notes yet.</p>
+      : <>
+        {h(LadderChart, { view, magic, day, span, onDay: pick, interaction, calendar })}
+        <p class="hub-sub">Each row climbs as that character moves up the ladder, from nothing to step {view.stepNames.length}, filled with the colors they’d drunk by then. Drag the marker, or click a row, to choose a day.</p>
+        <StepTable view={view} magic={magic} />
+        {view.day !== day && !failed
+          ? <p role="status">Updating cards for Day {day}…</p>
+          : <><h2 class="hub-h">Everyone on Day {view.day}</h2>
+            <div class="day-cards">{view.people.map((p) => h(PersonCard, { key: p.id, person: p, view, magic }))}</div></>}
+      </>}
+  </>;
 }
 
 /** @param {string} rest @param {Scope} scope */
