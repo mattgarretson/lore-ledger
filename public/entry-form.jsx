@@ -1,6 +1,5 @@
 // Both character panels offer one form at a time. Reconcile its *placement*
 // with today's list, but always send the target captured when Edit was clicked.
-import { html } from 'htm/preact';
 import { useAction } from './components.js';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
@@ -91,17 +90,18 @@ export const fileName = (note) => `${note.split('/').pop()}.md`;
 /** What a form is for, whether it's been typed in, and the line it started from.
  * @param {{session:import('./drafts.js').DraftState, title:string, was?:string}} props */
 export function EntryHead({ session, title, was }) {
-  return html`
-    <div class="adv-form-head"><strong>${title}</strong><span>${session.dirty ? 'Unsaved changes' : was ? 'No changes' : ''}</span></div>
-    ${was && html`<p class="adv-was">Was <code>${was}</code></p>`}`;
+  return <>
+    <div class="adv-form-head"><strong>{title}</strong><span>{session.dirty ? 'Unsaved changes' : was ? 'No changes' : ''}</span></div>
+    {was && <p class="adv-was">Was <code>{was}</code></p>}
+  </>;
 }
 
 /** @param {{session:import('./drafts.js').DraftState, title:string}} props */
 export function EntryFeedback({ session, title }) {
   const problems = session.failure?.problems;
   if (!session.issue && !problems?.length) return null;
-  return html`<div class="adv-refused" id=${'issue-' + session.serial} role="alert">
-    ${problems?.length ? html`<strong>${title}</strong><ul>${problems.map(p => html`<li>${p}</li>`)}</ul>`
-      : session.issue.startsWith('Not saved. ') ? html`<strong>Not saved.</strong> ${session.issue.slice(11)}` : session.issue}
-  </div>`;
+  return (<div class="adv-refused" id={'issue-' + session.serial} role="alert">
+    {problems?.length ? <><strong>{title}</strong><ul>{problems.map(p => <li>{p}</li>)}</ul></>
+      : session.issue.startsWith('Not saved. ') ? <><strong>Not saved.</strong> {session.issue.slice(11)}</> : session.issue}
+  </div>);
 }
