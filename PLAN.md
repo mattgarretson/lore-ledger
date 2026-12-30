@@ -53,7 +53,7 @@ A character’s planned `Colors` used to be treated as current powers. For examp
 
 ## Decisions made
 
-- **`Colors` means planned colors, in the order they'll be drunk.** `Colors: [Green, Violet]` is Green first. The wiki stops re-sorting the list.
+- **`Colors` means planned colors, in the order they'll be drunk.** `Colors: [Green, Purple]` is Green first. The wiki stops re-sorting the list.
 - **Time is numbered days.** `Day 412`, with `~Day 412` for "around then". Real calendar dates can be mapped on later (phase 6).
 - **Milestones live in each character's note**, under `## Advancement`.
 - **Before fusion, the first color leads.** Both-at-once use works from the moment color two is drunk, but it's the first color's abilities seasoned with the second. After the dual system is built, order stops mattering.
@@ -69,7 +69,7 @@ A character’s planned `Colors` used to be treated as current powers. For examp
 ```markdown
 ---
 Type: Character
-Colors: [Green, Violet]
+Colors: [Green, Purple]
 ---
 
 # Someone
@@ -78,11 +78,11 @@ Colors: [Green, Violet]
 
 - Day 380: Drank Green.
 - Day 402: Green at soft cap.
-- Day 410: Drank Violet.
-- Day 430: Violet around 20%.
-- Day 455: Green + Violet capillaries weaving.
-- Day 520: Violet at soft cap.
-- Day 540: Built the Green + Violet dual system.
+- Day 410: Drank Purple.
+- Day 430: Purple around 20%.
+- Day 455: Green + Purple capillaries weaving.
+- Day 520: Purple at soft cap.
+- Day 540: Built the Green + Purple dual system.
 - Day 541: Started the first consolidation.
 - ~Day 566: Finished the first consolidation.
 
@@ -101,9 +101,9 @@ Anything after a milestone's first sentence is free text and is kept but not rea
 | `Drank Red.` | Took a color. |
 | `Red at soft cap.` | That color reached its soft cap (about 85%). |
 | `Red around 40%.` | A rough power level, for the day page's estimate. |
-| `Red + Violet capillaries threading.` (or weaving, ideal, overgrown, wildly overgrown) | Capillary level for that pair. |
-| `Pruned the Red + Violet capillaries.` | Undid overgrowth; back to ideal. |
-| `Built the Red + Violet dual system.` | That pair is fused. |
+| `Red + Purple capillaries threading.` (or weaving, ideal, overgrown, wildly overgrown) | Capillary level for that pair. |
+| `Pruned the Red + Purple capillaries.` | Undid overgrowth; back to ideal. |
+| `Built the Red + Purple dual system.` | That pair is fused. |
 | `Started the first consolidation.` / `Finished the first consolidation.` | Step 4. |
 | `Managing all six systems.` | Step 8 done. |
 | `Built the tri-color system.` | Step 9. |
@@ -139,7 +139,7 @@ A structured wiki edit is refused if it introduces a new advancement or ability 
 
 ### 1. Colors in drinking order (done)
 
-- `lib/magic.js` `readHolders`: keep the written order of `Colors` (pair and triple keys stay canonical, so Green + Violet and Violet + Green are one pair).
+- `lib/magic.js` `readHolders`: keep the written order of `Colors` (pair and triple keys stay canonical, so Green + Purple and Purple + Green are one pair).
 - Color buttons append a new color and swap neighbors. A swap checks the previous ordered plan before applying the new order.
 - README: say what `Colors` means now.
 
@@ -150,7 +150,7 @@ A structured wiki edit is refused if it introduces a new advancement or ability 
 - `lib/magic.js`: people carry their milestones and state. Pair and triple holders split into *fused* and *seasoning*, each with who leads. `powersFor` says whether they're ready for another color yet.
 - Pages without a chosen day show state as of each character's last milestone ("as far as written"), plus who it's planned for.
 - Pair page wording: "When you first fuse them" becomes "Seasoning (capillaries)"; the named part becomes "Fused (dual system)".
-- Cast table: "Adds up to" shows a pair only once fused, otherwise "Green, seasoned with Violet".
+- Cast table: "Adds up to" shows a pair only once fused, otherwise "Green, seasoned with Purple".
 - Tests: `test/ladder.test.js` for the grammar, the state on a day, and every warning.
 - README: a "How advancement gets read" section with the milestone table.
 
@@ -173,9 +173,9 @@ A structured wiki edit is refused if it introduces a new advancement or ability 
 - An ability is a note with `Type: Ability`, normally in `Abilities/`. Properties:
   - `Colors`: the colors it uses.
   - `Needs`: `solo`, `seasoning` or `fused`.
-  - `Led by`: for a seasoning ability, which color leads, since Red-led seasoned with Violet is a different thing from Violet-led seasoned with Red.
+  - `Led by`: for a seasoning ability, which color leads, since Red-led seasoned with Purple is a different thing from Purple-led seasoned with Red.
 - A character lists abilities under `## Abilities` as links, with the day they picked it up and anything about their own version on the same line. The link is the connection; the line holds what's personal.
-- **How strong someone's version is comes from the person, not the ability.** Red + 10% Violet and Red + 50% Violet are the same ability note; the difference is the character's Violet level on that day, which the wiki already knows from milestones. So an ability note says *what* it does, and the day page says *how well* each person does it. An ability only deserves its own note when what it does is actually different.
+- **How strong someone's version is comes from the person, not the ability.** Red + 10% Purple and Red + 50% Purple are the same ability note; the difference is the character's Purple level on that day, which the wiki already knows from milestones. So an ability note says *what* it does, and the day page says *how well* each person does it. An ability only deserves its own note when what it does is actually different.
 - Pages: an ability's page lists everyone who uses it with their line and the day; a character's page lists their abilities; color and pair pages list abilities that use them. Links to abilities that don't exist yet show under Notes to write, as now.
 - Check against the ladder: a fused ability before that dual system, or a seasoning ability before both colors are drunk, gets a warning. Refused from the wiki's ability form, flagged when typed in Obsidian. A seasoning ability led by the other color, before fusion, is flagged too.
 - Built as: `lib/abilities.js` (what an ability needs, and `whyNot`), `findAbilities` in `lib/noteshape.js`, and `magic.abilities` plus each person's `abilities`.
@@ -198,7 +198,7 @@ A structured wiki edit is refused if it introduces a new advancement or ability 
 
 ## Settled since
 
-- Undoing overgrowth is **capillary pruning**. The milestone stays `Pruned the Red + Violet capillaries.`
+- Undoing overgrowth is **capillary pruning**. The milestone stays `Pruned the Red + Purple capillaries.`
 - Color three's soft cap is a milestone like the others, and it ends step 5.
 
 ## Still to settle

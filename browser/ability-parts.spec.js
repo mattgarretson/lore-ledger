@@ -6,10 +6,10 @@ test('a new ability made for someone starts with their color, and writes its eff
   await page.goto('/new?type=Ability&for=' + encodeURIComponent(orrin));
   const form = page.locator('form.new-note');
   await form.locator('[data-name]').fill('Lampfall');
-  // Orrin plans Violet and Orange, so the other colors are marked as outside the plan.
+  // Orrin plans Purple and Orange, so the other colors are marked as outside the plan.
   await expect(form.locator('.color-toggle.outside-plan')).toHaveCount(4);
-  await button(form, 'Violet').click();
-  await form.getByLabel('Sight: what it’s like').fill('A violet haze first');
+  await button(form, 'Purple').click();
+  await form.getByLabel('Sight: what it’s like').fill('A purple haze first');
   await form.getByLabel('At first: what it can do').fill('One lamp');
   await button(form, '+ Another stage').click();
   await form.getByLabel('Stage 4 level').fill('40');
@@ -18,7 +18,7 @@ test('a new ability made for someone starts with their color, and writes its eff
   await put(page, 'new-note', () => button(form, 'Create ability').click());
   await expect(page).toHaveURL(/Orrin%20Pike/);
   const text = await wiki.read('Abilities/Lampfall');
-  expect(text).toContain('## Effects\n\n- Sight: A violet haze first\n');
+  expect(text).toContain('## Effects\n\n- Sight: A purple haze first\n');
   expect(text).toContain('## Growth\n\n- At first: One lamp\n- Around 40%: A whole room\n');
   expect(text).toContain('## Limitations\n\n- Only indoors\n');
 });
@@ -70,7 +70,7 @@ test('a progress note from before they could use the ability is refused, and the
   await panel.locator('.percent-input').fill('21');
   await panel.getByLabel('What changed').fill('Too early.');
   await put(page, 'ability-progress', () => button(panel, 'Add progress').click(), 409);
-  await expect(panel.getByRole('alert')).toContainText('Violet hasn’t been drunk yet');
+  await expect(panel.getByRole('alert')).toContainText('Purple hasn’t been drunk yet');
   await expect(panel.getByLabel('What changed')).toHaveValue('Too early.');
   expect(await wiki.read(orrin)).toBe(before);
   expect(await wiki.history()).toHaveLength(0);

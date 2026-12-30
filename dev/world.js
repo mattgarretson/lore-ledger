@@ -3,7 +3,7 @@ import { system, triples } from './magic.js';
 /** @typedef {Record<string, string>} Files */
 export const settings = {
   aliasProperties: ['Full name'],
-  colorWords: { Red: '#d64533', Orange: '#e08a1e', Yellow: '#d9b81c', Green: '#3f9d5a', Blue: '#2f7fd1', Violet: '#8a55c9' },
+  colorWords: { Red: '#d64533', Orange: '#e08a1e', Yellow: '#d9b81c', Green: '#3f9d5a', Blue: '#2f7fd1', Purple: '#8a55c9' },
 };
 
 /** @returns {Files} */
@@ -123,11 +123,11 @@ Bronze received from the tower, signed N.Q. ^receipt
   ability('Promise Knot', 'Yellow', 'Bind a promise to a loop of cord.');
   ability('Rootcall', 'Green', 'Wake the nearest living root.');
   ability('Undertone', 'Blue', 'Hear what a singer left out.');
-  ability('Skipwake', 'Violet', `Step across the wake without getting wet.
+  ability('Skipwake', 'Purple', `Step across the wake without getting wet.
 
 ## Effects
 
-- Sight: A violet shimmer at the ankles just before the step.
+- Sight: A purple shimmer at the ankles just before the step.
 - Sound: A slap like a sail filling.
 
 ## Growth
@@ -142,8 +142,8 @@ Bronze received from the tower, signed N.Q. ^receipt
   ability('Humming Coal', 'Red, Blue', 'Heat rises and falls with a familiar tune.', 'Red');
   ability('Ember Ear', 'Red, Blue', 'Hear the mood of the person who lit a fire.', 'Blue');
   ability('Harbor Chorus', 'Red, Blue', 'Send a tune to every burning lantern. See [[Tide song]].');
-  ability('Sleep Garden', 'Green, Violet', 'Pause the orchard until the thaw.');
-  ability('Second Sunrise', 'Red, Blue, Violet', 'Let the whole harbor see a dawn from another year.');
+  ability('Sleep Garden', 'Green, Purple', 'Pause the orchard until the thaw.');
+  ability('Second Sunrise', 'Red, Blue, Purple', 'Let the whole harbor see a dawn from another year.');
 
   /** @param {string} name @param {string} trade @param {number} age @param {string} colors @param {string} prose @param {string} [climb] @param {string} [skills] */
   function person(name, trade, age, colors, prose, climb = '', skills = '') {
@@ -166,8 +166,8 @@ ${prose}
   person('Teo Mallow', 'Street sweeper', 62, 'Green', 'Found a live seed between two paving stones.', '- Day 174: Drank Green.');
   person('Lis Wren', 'Rigger', 28, 'Yellow, Green', 'Ties an extra knot for every passenger lost.', `- Day 33: Drank Yellow.
 - ~Day 142: Yellow around 81%.`, '- Day 89: [[Promise Knot]]. Uses her own hair.');
-  person('Orrin Pike', 'Pilot', 46, 'Violet, Orange', 'Claims he crossed the bay in a breath. Ada Rill timed him at two.', `- Day 4: Drank Violet.
-- Day 98: Violet at soft cap.`, '- [[Skipwake]]. Always lands facing west.\n  - Day 40: Around 50%. The slap is down to a whisper.');
+  person('Orrin Pike', 'Pilot', 46, 'Purple, Orange', 'Claims he crossed the bay in a breath. Ada Rill timed him at two.', `- Day 4: Drank Purple.
+- Day 98: Purple at soft cap.`, '- [[Skipwake]]. Always lands facing west.\n  - Day 40: Around 50%. The slap is down to a whisper.');
   person('Mira Fen', 'Lamplighter', 29, 'Red, Blue', 'Heard the missing verse at [[Bell Quay]]. Still saving a seat for her brother.', `- Day 12: Drank Red. In the lamp room.
   - The wick went cold for a week.
 - Day 12: Red around 3%.
@@ -182,13 +182,13 @@ ${prose}
 - Day 118: Blue + Red capillaries threading.
 - Day 132: Blue + Red capillaries weaving.
 - Day 149: Blue + Red capillaries overgrown.`, '- Day 77: [[Ember Ear]]. Listens through an old brass cup.');
-  person('Ada Rill', 'Orchard keeper', 57, 'Green, Violet', 'Kept [[Brine Orchard]] alive through a whole summer under water.', `- Day 2: Drank Green.
+  person('Ada Rill', 'Orchard keeper', 57, 'Green, Purple', 'Kept [[Brine Orchard]] alive through a whole summer under water.', `- Day 2: Drank Green.
 - Day 28: Green at soft cap.
-- Day 45: Drank Violet.
-- Day 96: Violet at soft cap.
-- Day 103: Green + Violet capillaries wildly overgrown.
-- Day 124: Pruned the Green + Violet capillaries.
-- Day 140: Built the Green + Violet dual system.`, '- Day 153: [[Sleep Garden]]. Leaves the bees awake.');
+- Day 45: Drank Purple.
+- Day 96: Purple at soft cap.
+- Day 103: Green + Purple capillaries wildly overgrown.
+- Day 124: Pruned the Green + Purple capillaries.
+- Day 140: Built the Green + Purple dual system.`, '- Day 153: [[Sleep Garden]]. Leaves the bees awake.');
   person('Jory Fennel', 'Signal tender', 35, 'Red, Blue, Orange', 'Wants the guild to hear the song before they cut the rope.', `- Day 5: Drank Red.
 - Day 32: Red at soft cap.
 - Day 38: Drank Blue.
@@ -207,17 +207,17 @@ ${prose}
 - Day 109: Drank Blue.
 - Day 154: Blue at soft cap.
 - Day 166: Built the Orange + Blue dual system.`, '- Day 42: [[Glass Thread]]. Wears it as a ring.');
-  person('Idra Sole', 'Harbor master', 69, 'Blue, Violet, Red', 'She saw the first drowning. On [[Day 180]] she intends to show everyone else.', `- Day 0: Drank Blue.
+  person('Idra Sole', 'Harbor master', 69, 'Blue, Purple, Red', 'She saw the first drowning. On [[Day 180]] she intends to show everyone else.', `- Day 0: Drank Blue.
 - Day 16: Blue at soft cap.
-- Day 19: Drank Violet.
-- Day 40: Violet at soft cap.
-- Day 46: Built the Blue + Violet dual system.
+- Day 19: Drank Purple.
+- Day 40: Purple at soft cap.
+- Day 46: Built the Blue + Purple dual system.
 - Day 48: Started the first consolidation.
 - Day 65: Finished the first consolidation.
 - Day 67: Drank Red.
 - Day 94: Red at soft cap.
 - Day 100: Built the Blue + Red dual system.
-- Day 118: Built the Violet + Red dual system.
+- Day 118: Built the Purple + Red dual system.
 - Day 129: Managing all six systems.
 - Day 150: Built the tri-color system.
 - Day 151: Started the final consolidation.
@@ -233,7 +233,7 @@ export function problems() {
   files['Faults/Second claim.md'] = '## Shelf\n### Impostor (Red + Green + Blue)\n- Duplicate key.\n';
   files['Faults/Drift.md'] = `---
 Type: Character
-Colors: [Red, Grey, Red, Blue, Yellow, Violet]
+Colors: [Red, Grey, Red, Blue, Yellow, Purple]
 ---
 ## Advancement
 - Day 8: Drank Blue.

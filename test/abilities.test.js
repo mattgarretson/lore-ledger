@@ -7,15 +7,15 @@ import { findAbilities, readLines } from '../lib/noteshape.js';
 import { dayView, noteView } from '../lib/views.js';
 import { tempVault } from './helpers.js';
 
-const NAMES = ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Violet'];
+const NAMES = ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple'];
 const COLORS = Object.fromEntries(NAMES.map((n) => [n, '#888888']));
 
-const MAGIC = '# Magic\n\n## Solo Bounds\n\n### Red\n\n**Max**\n- Fire.\n\n## Pairs\n\n- **Red + Violet:** light in two places → Afterglow.\n- **Red + Blue:** heat → Canticle.\n';
+const MAGIC = '# Magic\n\n## Solo Bounds\n\n### Red\n\n**Max**\n- Fire.\n\n## Pairs\n\n- **Red + Purple:** light in two places → Afterglow.\n- **Red + Blue:** heat → Canticle.\n';
 const ABILITY = (props) => `---\nType: Ability\n${props}\n---\n\nWhat it does.\n`;
 const CHAR = (colors, advancement, abilities) =>
   `---\nType: Character\nColors: [${colors}]\n---\n\n# Someone\n\n## Advancement\n\n${advancement.join('\n')}\n\n## Abilities\n\n${abilities.join('\n')}\n`;
 
-const CLIMB = ['- Day 10: Drank Red.', '- Day 20: Red at soft cap.', '- Day 30: Drank Violet.', '- Day 40: Violet at soft cap.', '- Day 50: Built the Red + Violet dual system.'];
+const CLIMB = ['- Day 10: Drank Red.', '- Day 20: Red at soft cap.', '- Day 30: Drank Purple.', '- Day 40: Purple at soft cap.', '- Day 50: Built the Red + Purple dual system.'];
 
 let vault;
 let cleanup;
@@ -23,18 +23,18 @@ before(async () => {
   ({ vault, cleanup } = await tempVault({
     'Magic.md': MAGIC,
     'Abilities/Flare.md': ABILITY('Colors: [Red]'),
-    'Abilities/Twin Lamp.md': ABILITY('Colors: [Red, Violet]'),
-    'Abilities/Far Candle.md': ABILITY('Colors: [Red, Violet]\nNeeds: seasoning\nLed by: Red'),
-    'Abilities/Drift.md': ABILITY('Colors: [Red, Violet]\nNeeds: seasoning\nLed by: Violet'),
+    'Abilities/Twin Lamp.md': ABILITY('Colors: [Red, Purple]'),
+    'Abilities/Far Candle.md': ABILITY('Colors: [Red, Purple]\nNeeds: seasoning\nLed by: Red'),
+    'Abilities/Drift.md': ABILITY('Colors: [Red, Purple]\nNeeds: seasoning\nLed by: Purple'),
     'Abilities/Odd.md': ABILITY('Colors: [Red, Plaid]\nNeeds: solo\nLed by: Blue'),
     'Places/Port.md': '# Port\n',
-    'Ana.md': CHAR('Red, Violet', CLIMB, [
+    'Ana.md': CHAR('Red, Purple', CLIMB, [
       '- Day 15: [[Flare]]. Hers comes out blue at the edges.',
       '- ~Day 35: [[Far Candle]]',
       '- Day 55: [[Twin Lamp]], mostly at dusk.',
       '- [[Not Written Yet]]',
     ]),
-    'Bo.md': CHAR('Red, Violet', CLIMB, [
+    'Bo.md': CHAR('Red, Purple', CLIMB, [
       '- Day 5: [[Flare]].',
       '- Day 35: [[Drift]].',
       '- Day 45: [[Twin Lamp]].',
@@ -76,7 +76,7 @@ test('the Abilities section is read with or without a day, keeping the rest of t
 
 test('an ability’s properties say what it needs, with sensible defaults', () => {
   assert.deepEqual([ability('Flare').needs, ability('Flare').key], ['solo', 'red']);
-  assert.deepEqual([ability('Twin Lamp').needs, ability('Twin Lamp').key, ability('Twin Lamp').ledBy], ['fused', 'red+violet', null]);
+  assert.deepEqual([ability('Twin Lamp').needs, ability('Twin Lamp').key, ability('Twin Lamp').ledBy], ['fused', 'red+purple', null]);
   assert.deepEqual([ability('Far Candle').needs, ability('Far Candle').ledBy], ['seasoning', 'Red']);
   const odd = vault.notes.get('Abilities/Odd').warnings.join(' ');
   assert.match(odd, /"Plaid" under Colors isn’t one of the colors/);
@@ -94,8 +94,8 @@ test('someone who meets what each ability needs on its day has nothing flagged',
 test('abilities picked up before the ladder allows, or that aren’t abilities, are flagged', () => {
   const said = person('Bo').problems.join('\n');
   assert.match(said, /Abilities, Day 5: Flare can’t be used by then: Red hasn’t been drunk yet\./);
-  assert.match(said, /Abilities, Day 35: Drift can’t be used by then: it’s led by Violet, but Red leads for them until the Red \+ Violet pair is fused\./);
-  assert.match(said, /Abilities, Day 45: Twin Lamp can’t be used by then: the Red \+ Violet dual system isn’t built yet\./);
+  assert.match(said, /Abilities, Day 35: Drift can’t be used by then: it’s led by Purple, but Red leads for them until the Red \+ Purple pair is fused\./);
+  assert.match(said, /Abilities, Day 45: Twin Lamp can’t be used by then: the Red \+ Purple dual system isn’t built yet\./);
   assert.match(said, /Abilities, Day 60: Port isn’t an ability note\. Give that note Type: Ability/);
   assert.match(said, /Abilities: “Picked up something\.” doesn’t start with a link/);
   assert.equal(person('Bo').problems.filter((p) => /Odd/.test(p)).length, 0, 'a broken ability is flagged on its own page, not on everyone who uses it');
@@ -149,13 +149,13 @@ test('ability lines go in day order, undated ones last, with notes under them ca
   assert.equal(changeAbilities(body, { action: 'remove', line: 4, raw: '- Day 11: [[One]]' }), null);
 });
 
-const BARE = '---\nType: Character\nColors: [Red, Violet]\n---\n\n# Dee\n\n## Advancement\n\n- Day 10: Drank Red.\n- Day 20: Red at soft cap.\n';
+const BARE = '---\nType: Character\nColors: [Red, Purple]\n---\n\n# Dee\n\n## Advancement\n\n- Day 10: Drank Red.\n- Day 20: Red at soft cap.\n';
 
 test('the ability form writes lines through the wiki, and refuses what they couldn’t use yet', async () => {
   const wiki = await tempWiki({
     'Magic.md': MAGIC,
     'Abilities/Flare.md': ABILITY('Colors: [Red]'),
-    'Abilities/Twin Lamp.md': ABILITY('Colors: [Red, Violet]'),
+    'Abilities/Twin Lamp.md': ABILITY('Colors: [Red, Purple]'),
     'Places/Port.md': '# Port\n',
     'Dee.md': BARE,
   }, { colorWords: COLORS });
@@ -170,7 +170,7 @@ test('the ability form writes lines through the wiki, and refuses what they coul
     assert.match((await early.json()).error, /Day 5: Flare can’t be used by then: Red hasn’t been drunk yet/);
     const fused = await send({ action: 'add', ability: 'Abilities/Twin Lamp' });
     assert.equal(fused.status, 409, 'no day: checked as far as the milestones go');
-    assert.match((await fused.json()).error, /Twin Lamp can’t be used yet, as far as their milestones go: Violet hasn’t been drunk yet/);
+    assert.match((await fused.json()).error, /Twin Lamp can’t be used yet, as far as their milestones go: Purple hasn’t been drunk yet/);
     assert.equal((await send({ action: 'add', ability: 'Places/Port', day: 30 })).status, 400);
     assert.equal((await send({ action: 'add', ability: 'Abilities/Flare', day: 1.5 })).status, 400);
 

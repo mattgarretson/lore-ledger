@@ -12,7 +12,7 @@ Type: Canon
 - **Yellow:** rules. Conditions and consequences.
 - **Green:** life. Flesh, sap and spores.
 - **Blue:** information. Memory and perception.
-- **Violet:** spacetime. Distance and duration.
+- **Purple:** spacetime. Distance and duration.
 
 ## Solo Bounds
 
@@ -47,7 +47,7 @@ Type: Canon
 - Hold a promise until the next high water.
 
 **Wall**
-- A toll paid in years is Yellow + Violet.
+- A toll paid in years is Yellow + Purple.
 
 **Nature**
 - Works best before breakfast. Nobody knows why.
@@ -70,18 +70,18 @@ Type: Canon
 - Read a whole crossing from the knots in one rope.
 
 **Wall**
-- Carrying a memory across the bay is Blue + Violet.
+- Carrying a memory across the bay is Blue + Purple.
 
 **Nature**
 - The last song you heard often leaks into the message.
 
-### Violet
+### Purple
 
 **Max**
 - Step between the two tide marks in one breath.
 
 **Wall**
-- A step never lands indoors. (Pitch: pausing a bloom is Green + Violet.)
+- A step never lands indoors. (Pitch: pausing a bloom is Green + Purple.)
 - Moving an island is a combo.
 
 **Nature**
@@ -97,17 +97,17 @@ Type: Canon
 - **Red + Blue:** color a thought → Canticle, a tune that glows in the dark. (Reviewed. Keep the tune audible.)
   - [[Harbor Chorus]] is the public version.
   - A private chord needs a shared memory.
-- **Red + Violet:** light in two places → Afterglow, a sunset repeated elsewhere.
+- **Red + Purple:** light in two places → Afterglow, a sunset repeated elsewhere.
 - **Orange + Yellow:** salt that holds a name → Seal, wax that remembers who broke it. (Reviewed.)
 - **Orange + Green:** moss on a hull → Graft, driftwood that flowers in spring.
 - **Orange + Blue:** clay impressions → Archive, objects retaining memories. (On hold. Too close to Canticle?)
-- **Orange + Violet:** stretch a pane → Lens, a window onto the far shore.
+- **Orange + Purple:** stretch a pane → Lens, a window onto the far shore.
 - **Yellow + Green:** a timed bloom → Tithe, a harvest that waits for a witness.
 - **Yellow + Blue:** recognized signatures → Witness, agreements that remember the exact words. (Reviewed.)
-- **Yellow + Violet:** a borrowed hour → Curfew, a tide bound to the bell.
+- **Yellow + Purple:** a borrowed hour → Curfew, a tide bound to the bell.
 - **Green + Blue:** a responsive vine → Tendril, ivy that answers to its name.
-- **Green + Violet:** a delayed bud → Wintering, life slowed between seasons. (Reviewed.)
-- **Blue + Violet:** a distant echo → Sounding, a depth that hums back.
+- **Green + Purple:** a delayed bud → Wintering, life slowed between seasons. (Reviewed.)
+- **Blue + Purple:** a distant echo → Sounding, a depth that hums back.
 
 ## The Ladder
 
@@ -131,7 +131,7 @@ Type: Canon
 ## Open Questions
 
 - Can Blue hear the last thought of the drowned?
-- What does a second winter do to Green + Violet?
+- What does a second winter do to Green + Purple?
 - Who paid the first toll at [[Bell Quay]]?
 `;
 
@@ -149,7 +149,7 @@ A tree that turns lost voices into light.
 - In time: a whole coast blinking together.
 - Verdict: try this at the orchard.
 
-### Low Water (Red + Blue + Violet)
+### Low Water (Red + Blue + Purple)
 The entire harbor can share one dawn.
 - At first: pass a glimpse under a closed door.
 - In time: [[Second Sunrise]].
@@ -167,15 +167,15 @@ The entire harbor can share one dawn.
 - Heated clay carries an orchard through frost.
 ### Score (Red + Orange + Blue)
 - Shells play the voices of the people who gathered them.
-### Morning Jar (Red + Orange + Violet)
+### Morning Jar (Red + Orange + Purple)
 - Save an hour of daylight in a bottle.
 ### Feast (Red + Yellow + Green)
 - Bread keeps warm as long as it is shared.
 ### Litany (Red + Yellow + Blue)
 - A chorus can hear its own echo coming.
-### Lantern Mile (Red + Yellow + Violet)
+### Lantern Mile (Red + Yellow + Purple)
 - Every honest traveler gets home before dark.
-### Long Summer (Red + Green + Violet)
+### Long Summer (Red + Green + Purple)
 - A moving pocket of ripening fruit.
 ### Seed Money (Orange + Yellow + Green)
 - Coins sprout when given away.
@@ -184,18 +184,18 @@ The entire harbor can share one dawn.
 
 ## Shelf
 
-### Salt Clock (Orange + Yellow + Violet)
+### Salt Clock (Orange + Yellow + Purple)
 - A grain falls for every minute owed.
-### Root Cellar (Orange + Green + Violet)
+### Root Cellar (Orange + Green + Purple)
 - Fold a garden into its own seed.
-### Drift Chart (Orange + Blue + Violet)
+### Drift Chart (Orange + Blue + Purple)
 - A map that moves with the tides.
 ### Kindly Law (Yellow + Green + Blue)
 - Forget a pain when the wound closes.
-### Far Seed (Yellow + Green + Violet)
+### Far Seed (Yellow + Green + Purple)
 - A seed returns to the shore where its parent grew.
-### Last Appeal (Yellow + Blue + Violet)
+### Last Appeal (Yellow + Blue + Purple)
 - A witness may hear the verdict yesterday.
-### Whale Road (Green + Blue + Violet)
+### Whale Road (Green + Blue + Purple)
 - A pod dreams the shortest route home.
 `;

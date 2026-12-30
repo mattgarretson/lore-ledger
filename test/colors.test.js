@@ -8,7 +8,7 @@ import { tempWiki } from './helpers.js';
 import { powersFor } from '../lib/magic.js';
 import { noteView } from '../lib/views.js';
 
-const COLORS = { Red: '#d64533', Green: '#3f9d5a', Blue: '#2f7fd1', Violet: '#8a55c9' };
+const COLORS = { Red: '#d64533', Green: '#3f9d5a', Blue: '#2f7fd1', Purple: '#8a55c9' };
 const MAGIC = `# Magic
 
 ## The Six Colors
@@ -16,7 +16,7 @@ const MAGIC = `# Magic
 - **Red:** warmth.
 - **Green:** roots.
 - **Blue:** echoes.
-- **Violet:** tides.
+- **Purple:** tides.
 
 ## Solo Bounds
 
@@ -136,10 +136,10 @@ test('removing the last color leaves the property empty, not gone', async () => 
 
 test('a fourth color is refused', async () => {
   for (const c of ['Red', 'Green', 'Blue']) await set(c, true);
-  const res = await set('Violet', true);
+  const res = await set('Purple', true);
   assert.equal(res.status, 409);
   assert.match((await res.json()).error, /three/);
-  assert.doesNotMatch(await readFile(file(), 'utf8'), /Violet/);
+  assert.doesNotMatch(await readFile(file(), 'utf8'), /Purple/);
 });
 
 test('adding a color twice or removing one they lack changes nothing', async () => {

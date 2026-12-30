@@ -6,7 +6,7 @@ import path from 'node:path';
 import { tempWiki } from './helpers.js';
 import { decideWallLine } from '../lib/walls.js';
 
-const COLORS = { Red: '#d64533', Green: '#3f9d5a', Blue: '#2f7fd1', Violet: '#8a55c9' };
+const COLORS = { Red: '#d64533', Green: '#3f9d5a', Blue: '#2f7fd1', Purple: '#8a55c9' };
 const NAMES = Object.keys(COLORS);
 const MAGIC = `---
 Type: Canon
@@ -71,18 +71,18 @@ test('the wording around the combo stays, and a note about it being undecided go
   assert.equal(go('Talking to fog is a combo, which one undecided.'), 'Talking to fog is Green + Blue.');
   assert.equal(go('Talking to fog is a combo (in calm weather).'), 'Talking to fog is Green + Blue (in calm weather).');
   assert.equal(go('Which combo does fog take?'), 'Which combo does fog take (Green + Blue)?');
-  assert.equal(go('Tall masts take a two-color combo.', ['Green', 'Blue', 'Violet']), 'Tall masts take Green + Blue + Violet.');
+  assert.equal(go('Tall masts take a two-color combo.', ['Green', 'Blue', 'Purple']), 'Tall masts take Green + Blue + Purple.');
 });
 
 test('a combo decision preserves the subject even when it starts with an article', () => {
   for (const subject of ['Moving an island', 'Lighting a wick', 'Growing another tree', 'Heating some water']) {
     const before = subject + ' is a combo.';
-    assert.equal(decideWallLine(before, 'Violet', NAMES, ['Violet', 'Blue']), subject + ' is Violet + Blue.');
+    assert.equal(decideWallLine(before, 'Purple', NAMES, ['Purple', 'Blue']), subject + ' is Purple + Blue.');
   }
 });
 
 test('only the undecided sentence changes', () => {
-  assert.equal(decideWallLine('Try a Blue combo. Calling a storm is a combo.', 'Green', NAMES, ['Green', 'Violet']), 'Try a Blue combo. Calling a storm is Green + Violet.');
+  assert.equal(decideWallLine('Try a Blue combo. Calling a storm is a combo.', 'Green', NAMES, ['Green', 'Purple']), 'Try a Blue combo. Calling a storm is Green + Purple.');
   assert.equal(decideWallLine('Nothing floats twice.', 'Green', NAMES, ['Green', 'Blue']), null);
 });
 
@@ -116,7 +116,7 @@ test('a line changed elsewhere, or outside that wall, is left alone', async () =
 
 test('the colors have to make a combo with this wall in it', async () => {
   const raw = 'Ringing a bell underwater is a combo.';
-  for (const colors of [['Green'], ['Red', 'Blue'], ['Green', 'Green'], ['Green', 'Puce'], ['Green', 'Red', 'Blue', 'Violet']]) {
+  for (const colors of [['Green'], ['Red', 'Blue'], ['Green', 'Green'], ['Green', 'Puce'], ['Green', 'Red', 'Blue', 'Purple']]) {
     assert.equal((await decide(raw, colors)).status, 400, colors.join());
   }
   assert.equal(await readFile(file(), 'utf8'), MAGIC);
@@ -128,17 +128,17 @@ const pitch = (body, headers = {}) =>
     headers: { 'content-type': 'application/json', ...headers },
     body: JSON.stringify({ id: 'Magic', section: 'Green', ...body }),
   });
-const withPitch = () => MAGIC.replace('- Nothing floats twice.', '- Nothing floats twice. (Pitch: harbor gossip is Green + Blue, slow tides are Green + Violet.)');
-const PITCHED = 'Nothing floats twice. (Pitch: harbor gossip is Green + Blue, slow tides are Green + Violet.)';
+const withPitch = () => MAGIC.replace('- Nothing floats twice.', '- Nothing floats twice. (Pitch: harbor gossip is Green + Blue, slow tides are Green + Purple.)');
+const PITCHED = 'Nothing floats twice. (Pitch: harbor gossip is Green + Blue, slow tides are Green + Purple.)';
 
 test('accepting and rejecting a pitch rewrites only that line', async () => {
   await writeFile(file(), withPitch());
   await vault.refresh();
   const accepted = await pitch({ raw: PITCHED, clause: 'harbor gossip is Green + Blue', accept: true });
   assert.equal(accepted.status, 200);
-  const line = 'Nothing floats twice. Harbor gossip is Green + Blue. (Pitch: slow tides are Green + Violet.)';
+  const line = 'Nothing floats twice. Harbor gossip is Green + Blue. (Pitch: slow tides are Green + Purple.)';
   assert.equal(await readFile(file(), 'utf8'), MAGIC.replace('- Nothing floats twice.', `- ${line}`));
-  assert.equal((await pitch({ raw: line, clause: 'slow tides are Green + Violet', accept: false })).status, 200);
+  assert.equal((await pitch({ raw: line, clause: 'slow tides are Green + Purple', accept: false })).status, 200);
   assert.equal(await readFile(file(), 'utf8'), MAGIC.replace('- Nothing floats twice.', '- Nothing floats twice. Harbor gossip is Green + Blue.'));
 });
 

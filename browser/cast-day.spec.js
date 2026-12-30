@@ -45,14 +45,14 @@ test('each climb is filled with the colors drunk by then, which the table spells
       return left <= x && x < left + Number(r.getAttribute('width'));
     }).sort((p, q) => Number(q.getAttribute('y')) - Number(p.getAttribute('y'))).map(r => r.getAttribute('fill'));
   }, day);
-  const [red, blue, violet] = ['#d64533', '#2f7fd1', '#8a55c9'];
+  const [red, blue, purple] = ['#d64533', '#2f7fd1', '#8a55c9'];
   expect(await fillsOn(10)).toEqual([blue]);
-  expect(await fillsOn(30)).toEqual([blue, violet]);
-  expect(await fillsOn(120)).toEqual([blue, violet, red]);
+  expect(await fillsOn(30)).toEqual([blue, purple]);
+  expect(await fillsOn(120)).toEqual([blue, purple, red]);
   await expect(page.locator('.day-chart svg > g').filter({ hasText: 'Nilo Quill' }).locator('.day-fill, .day-line')).toHaveCount(0);
   await page.getByText('The chart as a table').click();
   const cells = page.locator('.day-table tr').filter({ hasText: 'Idra Sole' }).locator('td');
-  await expect(cells.last()).toHaveText('Day 0: Blue · Day 19: Violet · Day 67: Red');
+  await expect(cells.last()).toHaveText('Day 0: Blue · Day 19: Purple · Day 67: Red');
   await expect(page.locator('.day-table tr').filter({ hasText: 'Nilo Quill' }).locator('td').last()).toHaveText('None yet');
 });
 

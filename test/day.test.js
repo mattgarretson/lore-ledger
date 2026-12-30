@@ -8,7 +8,7 @@ import path from 'node:path';
 import { stateOn } from '../lib/ladder.js';
 import { tempVault, tempWiki } from './helpers.js';
 
-const NAMES = ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Violet'];
+const NAMES = ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple'];
 const COLORS = Object.fromEntries(NAMES.map((n) => [n, '#888888']));
 
 const MAGIC = `# Magic
@@ -35,8 +35,8 @@ const MAGIC = `# Magic
 
 ## Pairs
 
-- **Green + Violet:** a delayed bud → Wintering, life slowed between seasons.
-- **Red + Violet:** light in two places → Afterglow.
+- **Green + Purple:** a delayed bud → Wintering, life slowed between seasons.
+- **Red + Purple:** light in two places → Afterglow.
 
 ## Scale
 
@@ -54,15 +54,15 @@ let wiki;
 before(async () => {
   wiki = await tempWiki({
     'Magic.md': MAGIC,
-    'Ana.md': NOTE('Green, Violet, Red', [
+    'Ana.md': NOTE('Green, Purple, Red', [
       '- Day 380: Drank Green.',
       '- Day 402: Green at soft cap.',
-      '- Day 410: Drank Violet.',
-      '- Day 455: Green + Violet capillaries weaving.',
-      '- Day 520: Violet at soft cap.',
-      '- Day 540: Built the Green + Violet dual system.',
+      '- Day 410: Drank Purple.',
+      '- Day 455: Green + Purple capillaries weaving.',
+      '- Day 520: Purple at soft cap.',
+      '- Day 540: Built the Green + Purple dual system.',
     ]),
-    'Bo.md': NOTE('Red, Violet', ['- Day 1: Drank Red.', '- Day 2: Did a dance.']),
+    'Bo.md': NOTE('Red, Purple', ['- Day 1: Drank Red.', '- Day 2: Did a dance.']),
     'Cy.md': NOTE('Red, Green', []),
   }, { colorWords: COLORS });
 });
@@ -91,15 +91,15 @@ test('a day shows where each person stood then, not where they end up', () => {
 test('steps keep note order, count each dual once and use the last event of each day', async t => {
   const events = [
     '- Day 20: Drank Green.',
-    '- Day 5: Built the Green + Violet dual system.',
-    '- Day 10: Drank Violet.',
-    '- Day 20: Built the Violet + Green dual system.',
+    '- Day 5: Built the Green + Purple dual system.',
+    '- Day 10: Drank Purple.',
+    '- Day 20: Built the Purple + Green dual system.',
     '- Day 30: Drank Red.',
     '- Day 30: Red at soft cap.',
-    '- Day 30: Built the Violet + Red dual system.',
+    '- Day 30: Built the Purple + Red dual system.',
     '- Day 31: Red around 91%.',
   ];
-  const note = () => NOTE('Violet, Green, Red', events);
+  const note = () => NOTE('Purple, Green, Red', events);
   const { vault, root, cleanup } = await tempVault({ 'Magic.md': MAGIC, 'Ana.md': note() }, { colorWords: COLORS });
   t.after(cleanup);
   const rows = vault.magic.people.find(p => p.id === 'Ana').milestones;

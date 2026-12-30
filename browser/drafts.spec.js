@@ -347,17 +347,17 @@ test('combo picks remain independent when another wall decision saves', async ({
   await page.goto('/open');
   await page.getByText(/Combos with no colors picked/).click();
   const red = page.locator('[data-decide][data-section="Red"]');
-  const violet = page.locator('[data-decide][data-section="Violet"]');
+  const purple = page.locator('[data-decide][data-section="Purple"]');
   await button(red, 'Orange').click();
-  await button(violet, 'Blue').click();
+  await button(purple, 'Blue').click();
   await put(page, 'combo', () => red.locator('[data-decide-save]').click());
   await expect(red).toHaveCount(0);
-  await expect(button(violet, 'Blue')).toHaveAttribute('aria-pressed', 'true');
-  await put(page, 'combo', () => violet.locator('[data-decide-save]').click());
-  await expect(violet).toHaveCount(0);
+  await expect(button(purple, 'Blue')).toHaveAttribute('aria-pressed', 'true');
+  await put(page, 'combo', () => purple.locator('[data-decide-save]').click());
+  await expect(purple).toHaveCount(0);
   const text = await wiki.read(system);
   expect(text).toContain('Saving sunlight for winter is Red + Orange.');
-  expect(text).toContain('Moving an island is Violet + Blue.');
+  expect(text).toContain('Moving an island is Purple + Blue.');
   expect(await wiki.history()).toHaveLength(2);
 });
 

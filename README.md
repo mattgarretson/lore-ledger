@@ -33,7 +33,7 @@ Keep personal files out of both folders. If a check refuses to open or reset a f
 - **A character's page:** a card showing where they stand on the ladder, their milestones and abilities, and every relationship passage gathered from any note. See "A character's page" below.
 - **Open items:** opens with **Needs fixing**, anything in a character's note that doesn't add up (see "How advancement gets read"), then anything else the magic notes disagree on, always shown open. The red count beside Open items in the sidebar is the same number. After that, every section starts closed and stays how you left it, in that browser. Next come decisions still to make: combos a wall calls for without picking colors, pairs on hold or not reviewed, main triples nobody has, characters with no colors, relationships with nothing written, and open questions.
 
-Anywhere you write a combo like Red + Violet in a note, it links to that combo's page.
+Anywhere you write a combo like Red + Purple in a note, it links to that combo's page.
 
 ### A character's page
 
@@ -76,11 +76,11 @@ A character's climb goes under an `Advancement` heading in their own note, one b
 
 - Day 380: Drank Green.
 - Day 402: Green at soft cap.
-- Day 410: Drank Violet. From the well behind the chapel.
-- Day 430: Violet around 20%.
-- Day 455: Green + Violet capillaries weaving.
-- Day 520: Violet at soft cap.
-- Day 540: Built the Green + Violet dual system.
+- Day 410: Drank Purple. From the well behind the chapel.
+- Day 430: Purple around 20%.
+- Day 455: Green + Purple capillaries weaving.
+- Day 520: Purple at soft cap.
+- Day 540: Built the Green + Purple dual system.
 - Day 541: Started the first consolidation.
 - ~Day 566: Finished the first consolidation.
 ```
@@ -94,9 +94,9 @@ What a milestone can say:
 | `Drank Red.` | They took a color. |
 | `Red at soft cap.` | That color reached its soft cap. |
 | `Red around 40%.` | A rough power level, if you want one. |
-| `Red + Violet capillaries threading.` | Capillary growth for that pair: threading, weaving, ideal, overgrown or wildly overgrown. |
-| `Pruned the Red + Violet capillaries.` | Undid overgrowth, back to ideal. |
-| `Built the Red + Violet dual system.` | That pair is fused. |
+| `Red + Purple capillaries threading.` | Capillary growth for that pair: threading, weaving, ideal, overgrown or wildly overgrown. |
+| `Pruned the Red + Purple capillaries.` | Undid overgrowth, back to ideal. |
+| `Built the Red + Purple dual system.` | That pair is fused. |
 | `Started the first consolidation.` / `Finished the first consolidation.` | Step 4. |
 | `Managing all six systems.` | Step 8 done. |
 | `Built the tri-color system.` | Step 9. |
@@ -136,7 +136,7 @@ An ability is a note with `Type: Ability`, normally in an `Abilities` folder. It
 ```yaml
 ---
 Type: Ability
-Colors: [Red, Violet]
+Colors: [Red, Purple]
 Needs: seasoning
 Led by: Red
 ---
@@ -144,7 +144,7 @@ Led by: Red
 
 - `Colors`: the colors it uses.
 - `Needs`: `solo` (one color), `seasoning` (one color leading, seasoned with a second, before the pair is fused), or `fused` (that pair's dual system, or with three colors, the tri-color system). Leave it out, and one color means solo and two or three mean fused.
-- `Led by`: for a seasoning ability, which color leads. Red seasoned with Violet is a different thing from Violet seasoned with Red.
+- `Led by`: for a seasoning ability, which color leads. Red seasoned with Purple is a different thing from Purple seasoned with Red.
 - `Theme`: optional, and any words you like: what it deals with, such as `Theme: Fire`. Abilities with the same theme are listed together. For more than one, put commas between them (`Theme: Fire, Sound`) and it’s listed under each. Capitals don’t matter. To give an ability you already have a theme, add the line with **Edit source** or in Obsidian.
 
 The rest of the note is what the ability does. Problems with these properties show at the top of the ability's own page.
@@ -172,7 +172,7 @@ Three optional sections say more about it. Each is a heading with bullets, so it
 - **Effects:** what people notice when it's used. Start each bullet with the kind, like `Sight:`, `Sound:`, `Smell:` or `Feel:`. Any word works.
 - **Growth:** what it can do at each level. Each bullet starts with a stage: `At first:`, `Around 40%:` (any level under 100), `At soft cap:` or `Past soft cap:`. Write only the stages you know. A bullet that doesn't start with a stage is flagged on the ability's page.
   - Stages follow each person's own skill with the ability, not their colors. Someone at 40% Red who has only ever thrown sparks starts lighting far candles from scratch. Their skill starts at 0% on the day they pick it up and changes only when a progress note gives a new level (see below).
-  - Start a bullet with one of the ability's colors, like `Violet around 20%:`, for something that grows with their level in that color instead, such as what a seasoning does as the seasoning color grows.
+  - Start a bullet with one of the ability's colors, like `Purple around 20%:`, for something that grows with their level in that color instead, such as what a seasoning does as the seasoning color grows.
 - **Limitations:** what it can't do, or what it costs.
 
 The ability's page shows these sections like the rest of the note. On the computer running the wiki, **+ Add a growth stage** opens a small form that writes the bullet in order among the others, and **+ Add an effect** and **+ Add a limitation** start those sections if the note doesn't have them yet. Once a section is there, change its bullets in place like any other list.
@@ -208,7 +208,7 @@ How they learned it can go in a `Learned:` note under the ability, first among i
 
 It starts with how, if you say: `Taught by [[Someone]].` (or just `Taught.`), `Worked it out alone.`, or `Worked it out after hearing of [[Someone]] using it.` (or `of someone`). Then `First tried Day 390.` if they tried before it worked, and anything else about how it went. Their page and the ability's page show it, with how many days it took from the first try. A first try after the day it worked, or before they drank its colors, is flagged.
 
-Indented notes without a day are your own and aren't read. A dated note is flagged if it's from before the day they picked the ability up, or from a day the ladder says they couldn't use it yet (like before they drank its color, which also catches an ability with no day written), and so is a level of 100% or more. The **Add progress** form won't save any of those. Their page and the ability's page also show their level in its colors on the day they learned it, like "Learned at Violet about 40%", from their milestones. How strong each person's version is doesn't go in the ability. It comes from their own color levels on that day, which their milestones already give. Give something its own ability note only when what it does is actually different.
+Indented notes without a day are your own and aren't read. A dated note is flagged if it's from before the day they picked the ability up, or from a day the ladder says they couldn't use it yet (like before they drank its color, which also catches an ability with no day written), and so is a level of 100% or more. The **Add progress** form won't save any of those. Their page and the ability's page also show their level in its colors on the day they learned it, like "Learned at Purple about 40%", from their milestones. How strong each person's version is doesn't go in the ability. It comes from their own color levels on that day, which their milestones already give. Give something its own ability note only when what it does is actually different.
 
 On the computer running the wiki, pressing **Edit character** on a character's page adds what each ability needs to their **Abilities** list, with buttons to change it. Anything else written in the Abilities section shows after the list. **+ Add an ability** opens a form: pick the ability, the day if you know it, and their own version if they have one. The list only has abilities in the colors they plan to drink: **Can use now** for the ones their milestones allow, and **Eligible in future**, greyed out with the reason, for the ones that need something they haven't got yet, like a color not drunk or a pair not fused. Abilities they already have aren't offered again. A fused ability shows its pair, like "fused, Canticle (Red/Blue)". Once you pick one, a line under it says when they drank each of its colors and the first day they could use it, and a day before that is pointed out as you type it. The ability form also asks how they learned it: the way (taught by someone, worked out alone, worked out after hearing of someone using it, or some other way), who if it fits, the day they first tried it if that was earlier, and how it went. All of it is optional, and it's written as the `Learned:` note. **Add progress** beside an ability adds a dated note under it, in day order, with their skill with it then, which the form always asks for. Each progress note is listed under its ability with its own **Edit** and **Delete**. Changing its day moves it into day order, with anything indented under it, and deleting it takes that with it too (the wiki asks first). Same-day edits and edits to undated entries keep their original place. A change of day keeps the alias, punctuation and spacing after the link. If the order changes, the line moves together with its indented notes. **Delete** removes both. Undated entries go last when added. If the ability doesn’t have a note yet, **Make a new one** opens the form for one, then brings you back here with it picked.
 
@@ -259,15 +259,15 @@ Each sentence under a color's `**Wall**` is read for where it sends you, and one
 | `A long crossing usually needs Orange.` | Points at a pair in words: this color plus Orange | That pair's "Why it exists" |
 | `Every echo is Blue.` | Hands it to another color alone | That color's "Handed to" |
 | `Not Yellow + Blue.` | Rules a pair or triple out | Its "Ruled out" |
-| `A reef that hums at dusk is Green + Blue + Violet.` | Names a triple | That triple's "Why it exists" |
+| `A reef that hums at dusk is Green + Blue + Purple.` | Names a triple | That triple's "Why it exists" |
 | `Ringing a bell underwater is a combo.` | A combo, none picked yet | "Decisions still to make" on Open items, until you name the colors |
 | `(Pitch: mooring a cloud is Orange + Yellow.)` | An idea that isn't settled | "Pitches to accept or reject" on Open items, and "Pitched" on its combo's page |
 
-Each page shows only the part of a line that's about it. `A long crossing needs Orange. Violet shortens any crossing.` puts one sentence on each pair's page, and `Drying nets is Green + Yellow or Green + Orange.` becomes `Drying nets is Green + Yellow.` on one and `Drying nets is Green + Orange.` on the other. A part that wouldn't make sense alone, like `That's Yellow + Green.`, brings along the sentence it depends on, shown faded. The color's own page still shows the whole line as you wrote it, and your note isn't changed by any of this.
+Each page shows only the part of a line that's about it. `A long crossing needs Orange. Purple shortens any crossing.` puts one sentence on each pair's page, and `Drying nets is Green + Yellow or Green + Orange.` becomes `Drying nets is Green + Yellow.` on one and `Drying nets is Green + Orange.` on the other. A part that wouldn't make sense alone, like `That's Yellow + Green.`, brings along the sentence it depends on, shown faded. The color's own page still shows the whole line as you wrote it, and your note isn't changed by any of this.
 
 **Pitches:** ideas separated by commas in one pitch are accepted or rejected one at a time. Accepting turns the idea into a normal sentence of that line, so `(Pitch: mooring a cloud is Orange + Yellow, ...)` becomes `Mooring a cloud is Orange + Yellow. (Pitch: ...)` and then reads like any other. Rejecting deletes the idea from the note, so the button asks first. Pitched ideas don't count toward "Why it exists" or what a color needs until they're accepted. Only `(Pitch: ...)` on wall lines is read this way.
 
-A color by itself is a hand-off when it finishes the thought after "is", "are", "belongs to" or "goes to", or when you write `solo Blue` or `Blue alone`. Any other mention points at a pair: "needs Orange", "takes Green", "without Red", "a Violet combo", "Red keeps it lit". `Red, Violet or both` and `Red and Violet` also point at the triple. "Not" has to sit right against the color, and `Not Orange` on its own rules out this color plus Orange.
+A color by itself is a hand-off when it finishes the thought after "is", "are", "belongs to" or "goes to", or when you write `solo Blue` or `Blue alone`. Any other mention points at a pair: "needs Orange", "takes Green", "without Red", "a Purple combo", "Red keeps it lit". `Red, Purple or both` and `Red and Purple` also point at the triple. "Not" has to sit right against the color, and `Not Orange` on its own rules out this color plus Orange.
 
 On Open items, each of those combos has color buttons. Its own color is already on; pick one more for a pair or two for a triple, then press the button naming the result. That rewrites just that line in your note, so `Ringing a bell underwater is a combo.` becomes `Ringing a bell underwater is Green + Blue.` You can undo this in **Recent changes**. If several ideas on one line match the decision, use **Edit source** to say exactly which one you mean. Like other editing, this only works on the computer running the wiki.
 
@@ -493,7 +493,7 @@ The magic colors and the color of each one’s dot, in their usual order:
 Colors:
   - "Red #d64533"
   - "Blue #2f7fd1"
-  - "Violet #8a55c9"
+  - "Purple #8a55c9"
 ---
 ```
 
@@ -508,7 +508,7 @@ These live in `config.json`, next to this file. It says where your vault is, so 
 | `vault` | The vault folder. Use forward slashes, like `C:/Users/you/Documents/My Vault` |
 | `port` | The address's port number, from 1 to 65535 |
 | `aliasProperties` | Properties whose value is another name for the note |
-| `colorWords` | Words that get a colored dot, like Red + Violet. A Colors list in `wiki/Settings` takes its place |
+| `colorWords` | Words that get a colored dot, like Red + Purple. A Colors list in `wiki/Settings` takes its place |
 
 ## Reading on your phone
 

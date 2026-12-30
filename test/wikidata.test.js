@@ -10,14 +10,14 @@ const CONFIG = { colorWords: { Red: '#111111', Blue: '#222222' } };
 
 test('wiki/Settings names the colors, in place of config.json', async () => {
   const { vault, cleanup } = await tempVault({
-    'wiki/Settings.md': '---\nColors:\n  - "Red #d64533"\n  - "Blue #2F7FD1"\n  - Violet 8a55c9\n---\n\nThe wiki’s own settings.\n',
-    'Note.md': '# Note\n\nSomething violet happened.\n',
+    'wiki/Settings.md': '---\nColors:\n  - "Red #d64533"\n  - "Blue #2F7FD1"\n  - Purple 8a55c9\n---\n\nThe wiki’s own settings.\n',
+    'Note.md': '# Note\n\nSomething purple happened.\n',
   }, CONFIG);
   try {
-    assert.deepEqual(vault.config.colorWords, { Red: '#d64533', Blue: '#2f7fd1', Violet: '#8a55c9' });
+    assert.deepEqual(vault.config.colorWords, { Red: '#d64533', Blue: '#2f7fd1', Purple: '#8a55c9' });
     assert.deepEqual(vault.baseConfig.colorWords, CONFIG.colorWords, 'config.json’s colors are kept as the fallback');
     assert.deepEqual(indexView(vault).colorWords, vault.config.colorWords);
-    assert.deepEqual(vault.magic.names, ['Red', 'Blue', 'Violet']);
+    assert.deepEqual(vault.magic.names, ['Red', 'Blue', 'Purple']);
   } finally {
     await cleanup();
   }

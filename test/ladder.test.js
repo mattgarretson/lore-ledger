@@ -8,7 +8,7 @@ import { powersFor } from '../lib/magic.js';
 import { noteView } from '../lib/views.js';
 import { tempVault } from './helpers.js';
 
-const NAMES = ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Violet'];
+const NAMES = ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple'];
 const COLORS = Object.fromEntries(NAMES.map((n) => [n, '#888888']));
 const read = (words) => readMilestone(words, NAMES);
 const milestones = (lines) => readAdvancement(`## Advancement\n\n${lines.join('\n')}\n`, NAMES).milestones;
@@ -19,11 +19,11 @@ test('every kind of milestone reads', () => {
   assert.deepEqual(read('Drank Red.').event, { kind: 'drank', color: 'Red' });
   assert.deepEqual(read('red at soft cap').event, { kind: 'soft cap', color: 'Red' });
   assert.deepEqual(read('Red reached its soft cap.').event, { kind: 'soft cap', color: 'Red' });
-  assert.deepEqual(read('Violet around 20%.').event, { kind: 'level', color: 'Violet', percent: 20 });
-  assert.deepEqual(read('Green + Violet capillaries weaving.').event, { kind: 'capillaries', colors: ['Green', 'Violet'], level: 'weaving' });
-  assert.deepEqual(read('Green + Violet capillaries wildly overgrown.').event, { kind: 'capillaries', colors: ['Green', 'Violet'], level: 'wildly overgrown' });
-  assert.deepEqual(read('Pruned the Green + Violet capillaries.').event, { kind: 'pruned', colors: ['Green', 'Violet'] });
-  assert.deepEqual(read('Built the Violet + Green dual system.').event, { kind: 'dual', colors: ['Violet', 'Green'] });
+  assert.deepEqual(read('Purple around 20%.').event, { kind: 'level', color: 'Purple', percent: 20 });
+  assert.deepEqual(read('Green + Purple capillaries weaving.').event, { kind: 'capillaries', colors: ['Green', 'Purple'], level: 'weaving' });
+  assert.deepEqual(read('Green + Purple capillaries wildly overgrown.').event, { kind: 'capillaries', colors: ['Green', 'Purple'], level: 'wildly overgrown' });
+  assert.deepEqual(read('Pruned the Green + Purple capillaries.').event, { kind: 'pruned', colors: ['Green', 'Purple'] });
+  assert.deepEqual(read('Built the Purple + Green dual system.').event, { kind: 'dual', colors: ['Purple', 'Green'] });
   assert.deepEqual(read('Started the first consolidation.').event, { kind: 'consolidation', which: 'first', phase: 'started' });
   assert.deepEqual(read('Finished the final consolidation.').event, { kind: 'consolidation', which: 'final', phase: 'finished' });
   assert.deepEqual(read('Managing all six systems.').event, { kind: 'six systems' });
@@ -41,7 +41,7 @@ test('words that only start like a milestone are not one', () => {
   assert.equal(read('Drank Redwine.'), null);
   assert.equal(read('Drank Plaid.'), null);
   assert.equal(read('Thought about drinking Red.'), null);
-  assert.equal(read('Red + Violet capillaries sort of there.'), null);
+  assert.equal(read('Red + Purple capillaries sort of there.'), null);
 });
 
 test('milestones are read from the Advancement heading only, with their day', () => {
@@ -53,11 +53,11 @@ test('milestones are read from the Advancement heading only, with their day', ()
     '- Day 380: Drank Red.',
     '  - A note under it, the writer’s own.',
     '- ~Day 402: Red at soft cap.',
-    '- Day ~410: Drank Violet.',
+    '- Day ~410: Drank Purple.',
     '- Before anything happened.',
     '- Day 420: Ate lunch.',
     '### Something under it',
-    '- Day 425: Violet around 30%.',
+    '- Day 425: Purple around 30%.',
     '## Later',
     '- Day 500: Drank Green.',
   ].join('\n');
@@ -73,11 +73,11 @@ test('milestones are read from the Advancement heading only, with their day', ()
 const CLIMB = milestones([
   '- Day 380: Drank Green.',
   '- Day 402: Green at soft cap.',
-  '- Day 410: Drank Violet.',
-  '- Day 430: Violet around 20%.',
-  '- Day 455: Green + Violet capillaries weaving.',
-  '- Day 520: Violet at soft cap.',
-  '- Day 540: Built the Green + Violet dual system.',
+  '- Day 410: Drank Purple.',
+  '- Day 430: Purple around 20%.',
+  '- Day 455: Green + Purple capillaries weaving.',
+  '- Day 520: Purple at soft cap.',
+  '- Day 540: Built the Green + Purple dual system.',
   '- Day 541: Started the first consolidation.',
   '- Day 566: Finished the first consolidation.',
   '- Day 600: Drank Red.',
@@ -88,27 +88,27 @@ test('the step follows the milestones day by day', () => {
   assert.deepEqual([379, 380, 405, 410, 520, 540, 541, 566, 600].map((d) => on(d).step), [0, 1, 1, 2, 3, 4, 4, 5, 5]);
   assert.equal(on(541).consolidating, 'first');
   assert.equal(on(566).consolidating, null);
-  assert.equal(on(Infinity).drunk.join(), 'Green,Violet,Red');
+  assert.equal(on(Infinity).drunk.join(), 'Green,Purple,Red');
 });
 
 test('before fusion the first color leads; after, the pair is fused', () => {
   const seasoning = on(455).pairs[0];
-  assert.equal(seasoning.key, 'green+violet');
+  assert.equal(seasoning.key, 'green+purple');
   assert.equal(seasoning.stage, 'seasoning');
   assert.equal(seasoning.lead, 'Green');
   assert.equal(seasoning.capillaries, 'weaving');
   assert.equal(on(540).pairs[0].stage, 'fused');
   // Color three starts seasoning with both the others when it's drunk.
-  assert.deepEqual(on(600).pairs.map((p) => [p.key, p.stage, p.lead]), [['green+violet', 'fused', 'Green'], ['red+green', 'seasoning', 'Green'], ['red+violet', 'seasoning', 'Violet']]);
+  assert.deepEqual(on(600).pairs.map((p) => [p.key, p.stage, p.lead]), [['green+purple', 'fused', 'Green'], ['red+green', 'seasoning', 'Green'], ['red+purple', 'seasoning', 'Purple']]);
 });
 
 test('a color’s level is a line between what’s known, and stays put after', () => {
-  const violet = (day) => on(day).colors.find((c) => c.name === 'Violet');
-  assert.deepEqual([violet(410).level, violet(410).exact], [0, true]);
-  assert.equal(violet(420).level, 10);
-  assert.deepEqual([violet(430).level, violet(430).exact], [20, true]);
-  assert.equal(violet(520).level, 85);
-  assert.deepEqual([violet(700).level, violet(700).exact], [85, false]);
+  const purple = (day) => on(day).colors.find((c) => c.name === 'Purple');
+  assert.deepEqual([purple(410).level, purple(410).exact], [0, true]);
+  assert.equal(purple(420).level, 10);
+  assert.deepEqual([purple(430).level, purple(430).exact], [20, true]);
+  assert.equal(purple(520).level, 85);
+  assert.deepEqual([purple(700).level, purple(700).exact], [85, false]);
   assert.equal(on(450).colors.find((c) => c.name === 'Green').softCap, true);
 });
 
@@ -136,38 +136,38 @@ test('the whole climb reaches the top', () => {
   const list = milestones([
     '- Day 1: Drank Red.', '- Day 2: Red at soft cap.', '- Day 3: Drank Blue.', '- Day 4: Blue at soft cap.',
     '- Day 5: Built the Red + Blue dual system.', '- Day 6: Finished the first consolidation.',
-    '- Day 7: Drank Violet.', '- Day 8: Violet at soft cap.', '- Day 9: Built the Red + Violet dual system.',
-    '- Day 10: Built the Blue + Violet dual system.', '- Day 11: Managing all six systems.',
+    '- Day 7: Drank Purple.', '- Day 8: Purple at soft cap.', '- Day 9: Built the Red + Purple dual system.',
+    '- Day 10: Built the Blue + Purple dual system.', '- Day 11: Managing all six systems.',
     '- Day 12: Built the tri-color system.', '- Day 13: Finished the final consolidation.',
   ]);
   assert.deepEqual([6, 8, 9, 10, 11, 12].map((d) => stateOn(list, d, NAMES).step), [5, 6, 7, 8, 9, 10]);
   assert.equal(stateOn(list, 11, NAMES).triple.stage, 'working');
-  assert.deepEqual(stateOn(list, 12, NAMES).triple, { key: 'red+blue+violet', stage: 'fused' });
+  assert.deepEqual(stateOn(list, 12, NAMES).triple, { key: 'red+blue+purple', stage: 'fused' });
   assert.equal(stateOn(list, 12, NAMES).complete, false);
   assert.equal(stateOn(list, 13, NAMES).complete, true);
-  assert.deepEqual(checkAdvancement(list, ['Red', 'Blue', 'Violet'], NAMES), []);
+  assert.deepEqual(checkAdvancement(list, ['Red', 'Blue', 'Purple'], NAMES), []);
 });
 
 /* ---------- what's out of order ---------- */
 
-const problems = (lines, planned = ['Green', 'Violet', 'Red']) => checkAdvancement(milestones(lines), planned, NAMES);
+const problems = (lines, planned = ['Green', 'Purple', 'Red']) => checkAdvancement(milestones(lines), planned, NAMES);
 
 test('a climb in order has nothing to say', () => {
-  assert.deepEqual(checkAdvancement(CLIMB, ['Green', 'Violet', 'Red'], NAMES), []);
+  assert.deepEqual(checkAdvancement(CLIMB, ['Green', 'Purple', 'Red'], NAMES), []);
 });
 
 test('drinking too early, out of plan or twice is flagged', () => {
-  assert.match(problems(['- Day 1: Drank Green.', '- Day 2: Drank Violet.']).join(), /before Green reached its soft cap/);
-  assert.match(problems(['- Day 1: Drank Green.', '- Day 2: Green at soft cap.', '- Day 3: Drank Violet.', '- Day 4: Violet at soft cap.', '- Day 5: Drank Red.']).join(), /before the first consolidation is finished/);
+  assert.match(problems(['- Day 1: Drank Green.', '- Day 2: Drank Purple.']).join(), /before Green reached its soft cap/);
+  assert.match(problems(['- Day 1: Drank Green.', '- Day 2: Green at soft cap.', '- Day 3: Drank Purple.', '- Day 4: Purple at soft cap.', '- Day 5: Drank Red.']).join(), /before the first consolidation is finished/);
   assert.match(problems(['- Day 1: Drank Blue.']).join(), /Blue isn’t under Colors/);
-  assert.match(problems(['- Day 1: Drank Violet.']).join(), /Violet is drunk first, but Colors lists it second/);
+  assert.match(problems(['- Day 1: Drank Purple.']).join(), /Purple is drunk first, but Colors lists it second/);
   assert.match(problems(['- Day 1: Drank Green.', '- Day 2: Drank Green.']).join(), /already drunk/);
 });
 
 test('steps done before what they need are flagged', () => {
-  assert.match(problems(['- Day 1: Violet at soft cap.']).join(), /Violet hasn’t been drunk yet/);
-  assert.match(problems(['- Day 1: Drank Green.', '- Day 2: Built the Green + Violet dual system.']).join(), /Violet hasn’t been drunk yet/);
-  assert.match(problems(['- Day 1: Drank Green.', '- Day 2: Green at soft cap.', '- Day 3: Drank Violet.', '- Day 4: Built the Green + Violet dual system.']).join(), /Violet hasn’t reached the soft cap/);
+  assert.match(problems(['- Day 1: Purple at soft cap.']).join(), /Purple hasn’t been drunk yet/);
+  assert.match(problems(['- Day 1: Drank Green.', '- Day 2: Built the Green + Purple dual system.']).join(), /Purple hasn’t been drunk yet/);
+  assert.match(problems(['- Day 1: Drank Green.', '- Day 2: Green at soft cap.', '- Day 3: Drank Purple.', '- Day 4: Built the Green + Purple dual system.']).join(), /Purple hasn’t reached the soft cap/);
   assert.match(problems(['- Day 1: Finished the first consolidation.']).join(), /after the first dual system/);
   assert.match(problems(['- Day 1: Managing all six systems.']).join(), /all three dual systems/);
   assert.match(problems(['- Day 1: Built the tri-color system.']).join(), /after managing all six/);
@@ -176,10 +176,10 @@ test('steps done before what they need are flagged', () => {
 });
 
 test('fusing over overgrown capillaries, and pruning what isn’t overgrown, are flagged', () => {
-  const start = ['- Day 1: Drank Green.', '- Day 2: Green at soft cap.', '- Day 3: Drank Violet.', '- Day 4: Violet at soft cap.'];
-  assert.match(problems([...start, '- Day 5: Green + Violet capillaries overgrown.', '- Day 6: Built the Green + Violet dual system.']).join(), /still overgrown. They need pruning/);
-  assert.deepEqual(problems([...start, '- Day 5: Green + Violet capillaries overgrown.', '- Day 6: Pruned the Green + Violet capillaries.', '- Day 7: Built the Green + Violet dual system.']), []);
-  assert.match(problems([...start, '- Day 5: Pruned the Green + Violet capillaries.']).join(), /nothing to prune/);
+  const start = ['- Day 1: Drank Green.', '- Day 2: Green at soft cap.', '- Day 3: Drank Purple.', '- Day 4: Purple at soft cap.'];
+  assert.match(problems([...start, '- Day 5: Green + Purple capillaries overgrown.', '- Day 6: Built the Green + Purple dual system.']).join(), /still overgrown. They need pruning/);
+  assert.deepEqual(problems([...start, '- Day 5: Green + Purple capillaries overgrown.', '- Day 6: Pruned the Green + Purple capillaries.', '- Day 7: Built the Green + Purple dual system.']), []);
+  assert.match(problems([...start, '- Day 5: Pruned the Green + Purple capillaries.']).join(), /nothing to prune/);
 });
 
 test('milestones written out of day order are flagged, and read in day order', () => {
@@ -219,13 +219,13 @@ const MAGIC = `# Magic
 
 ## Pairs
 
-- **Green + Violet:** a delayed bud → Wintering, life slowed between seasons.
+- **Green + Purple:** a delayed bud → Wintering, life slowed between seasons.
 - **Red + Green:** warm roots → Sunloam, growth paid for in daylight.
-- **Red + Violet:** light in two places → Afterglow.
+- **Red + Purple:** light in two places → Afterglow.
 
 ## Main
 
-### Long Summer (Red + Green + Violet)
+### Long Summer (Red + Green + Purple)
 Fruit out of season.
 `;
 const NOTE = (colors, advancement) => `---\nType: Character\nColors: [${colors}]\n---\n\n# Someone\n\n## Advancement\n\n${advancement.join('\n')}\n`;
@@ -235,8 +235,8 @@ let cleanup;
 before(async () => {
   ({ vault, cleanup } = await tempVault({
     'Magic.md': MAGIC,
-    'Ana.md': NOTE('Green, Violet, Red', CLIMB.map((m) => m.raw).slice(0, 7)),
-    'Bo.md': NOTE('Red, Violet', ['- Day 1: Drank Red.', '- Day 2: Red at soft cap.', '- Day 3: Drank Violet.', '- Day 4: Red + Violet capillaries overgrown.', '- Day 5: Did a dance.']),
+    'Ana.md': NOTE('Green, Purple, Red', CLIMB.map((m) => m.raw).slice(0, 7)),
+    'Bo.md': NOTE('Red, Purple', ['- Day 1: Drank Red.', '- Day 2: Red at soft cap.', '- Day 3: Drank Purple.', '- Day 4: Red + Purple capillaries overgrown.', '- Day 5: Did a dance.']),
     'Cy.md': NOTE('Red, Green', []),
   }, { colorWords: COLORS }));
 });
@@ -253,19 +253,19 @@ test('people carry their milestones and where they stand as far as written', () 
 
 test('holders say how far along each person is', () => {
   const pair = (key) => vault.magic.pairs.find((p) => p.key === key);
-  assert.equal(holder(pair('green+violet'), 'Ana').stage, 'fused');
-  assert.deepEqual(holder(pair('red+violet'), 'Bo'), { id: 'Bo', title: 'Someone', stage: 'seasoning', lead: 'Red', capillaries: 'overgrown', atCeiling: true });
+  assert.equal(holder(pair('green+purple'), 'Ana').stage, 'fused');
+  assert.deepEqual(holder(pair('red+purple'), 'Bo'), { id: 'Bo', title: 'Someone', stage: 'seasoning', lead: 'Red', capillaries: 'overgrown', atCeiling: true });
   assert.equal(holder(pair('red+green'), 'Cy').stage, 'planned');
   assert.equal(holder(pair('red+green'), 'Ana').stage, 'planned', 'Ana hasn’t drunk Red yet');
   const color = (name) => vault.magic.colors.find((c) => c.name === name);
   assert.equal(holder(color('Red'), 'Bo').stage, 'soft cap');
-  assert.equal(holder(color('Violet'), 'Bo').stage, 'growing');
+  assert.equal(holder(color('Purple'), 'Bo').stage, 'growing');
   assert.equal(holder(color('Red'), 'Ana').stage, 'planned');
   assert.equal(holder(vault.magic.triples[0], 'Ana').stage, 'planned');
 });
 
 test('milestones aren’t repeated as passages that name a color or pair', () => {
-  const pair = vault.magic.pairs.find((p) => p.key === 'red+violet');
+  const pair = vault.magic.pairs.find((p) => p.key === 'red+purple');
   assert.equal(pair.elsewhere.filter((e) => e.from.section === 'Advancement').length, 0);
   assert.equal(vault.magic.colors.find((c) => c.name === 'Red').elsewhere.filter((e) => e.from.section === 'Advancement').length, 0);
 });
@@ -314,7 +314,7 @@ test('each milestone says the step its character is on once it has happened', as
       '- Day 432: Red around 90%.',
     ]),
     // Same-day milestones count in the order written; the rest go by day, however they're written.
-    'Mo.md': NOTE('Red, Violet', ['- Day 9: Drank Violet.', '- Day 5: Drank Red.', '- Day 5: Red at soft cap.', '- Day 5: Red around 90%.']),
+    'Mo.md': NOTE('Red, Purple', ['- Day 9: Drank Purple.', '- Day 5: Drank Red.', '- Day 5: Red at soft cap.', '- Day 5: Red around 90%.']),
   }, { colorWords: COLORS });
   t.after(done);
   const steps = (id) => other.magic.people.find((p) => p.id === id).milestones.map((m) => [m.day, m.step]);

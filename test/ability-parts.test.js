@@ -6,13 +6,13 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { tempWiki } from './helpers.js';
 
-const colorWords = { Red: '#a00', Blue: '#00a', Green: '#0a0', Violet: '#80a' };
-const MAGIC = '# Magic\n\n## Solo Bounds\n\n### Red\n\n**Max**\n- Fire.\n\n## Pairs\n\n- **Red + Violet:** light in two places → Afterglow.\n';
-const HUSH = '---\nType: Ability\nColors: [Violet]\n---\n# Hush\n\nMake a room go quiet.\n\n## Growth\n\n- At first: One voice.\n- At soft cap: A whole street.\n\n## Notes\n\nMine.\n';
+const colorWords = { Red: '#a00', Blue: '#00a', Green: '#0a0', Purple: '#80a' };
+const MAGIC = '# Magic\n\n## Solo Bounds\n\n### Red\n\n**Max**\n- Fire.\n\n## Pairs\n\n- **Red + Purple:** light in two places → Afterglow.\n';
+const HUSH = '---\nType: Ability\nColors: [Purple]\n---\n# Hush\n\nMake a room go quiet.\n\n## Growth\n\n- At first: One voice.\n- At soft cap: A whole street.\n\n## Notes\n\nMine.\n';
 const JORY = [
-  '---', 'Type: Character', 'Colors: [Violet, Red]', '---', '# Jory', '',
+  '---', 'Type: Character', 'Colors: [Purple, Red]', '---', '# Jory', '',
   '## Advancement', '',
-  '- Day 10: Drank Violet.', '- Day 30: Violet at soft cap.', '- Day 40: Drank Red.', '- Day 60: Red at soft cap.', '- Day 70: Built the Red + Violet dual system.', '',
+  '- Day 10: Drank Purple.', '- Day 30: Purple at soft cap.', '- Day 40: Drank Red.', '- Day 60: Red at soft cap.', '- Day 70: Built the Red + Purple dual system.', '',
   '## Abilities', '',
   '- Day 12: [[Hush]]. Shaky at first.',
   '    - Day 50: Steady now.',
@@ -24,8 +24,8 @@ const JORY = [
 const files = {
   'Magic.md': MAGIC,
   'Abilities/Hush.md': HUSH,
-  'Abilities/Beacon.md': '---\nType: Ability\nColors: [Red, Violet]\nNeeds: fused\n---\n# Beacon\n\nLight a far tower.\n',
-  'Abilities/Bend.md': '---\nType: Ability\nColors: [Red, Violet]\nNeeds: seasoning\nLed by: Violet\n---\nBend light.\n',
+  'Abilities/Beacon.md': '---\nType: Ability\nColors: [Red, Purple]\nNeeds: fused\n---\n# Beacon\n\nLight a far tower.\n',
+  'Abilities/Bend.md': '---\nType: Ability\nColors: [Red, Purple]\nNeeds: seasoning\nLed by: Purple\n---\nBend light.\n',
   'Jory.md': JORY,
 };
 
@@ -47,9 +47,9 @@ async function fixture(t) {
 test('a new ability can start with its effects, growth and limitations', async (t) => {
   const w = await fixture(t);
   const made = await w.send('new-note', {
-    name: 'Lampfall', folder: 'Abilities', type: 'Ability', colors: ['Violet'], needs: 'solo', ledBy: '', props: [], text: 'Every lamp goes dark.',
+    name: 'Lampfall', folder: 'Abilities', type: 'Ability', colors: ['Purple'], needs: 'solo', ledBy: '', props: [], text: 'Every lamp goes dark.',
     parts: [
-      { part: 'Effects', kind: 'Sight', text: 'The lamps turn violet first.' },
+      { part: 'Effects', kind: 'Sight', text: 'The lamps turn purple first.' },
       { part: 'Effects', kind: ' Sound ', text: 'A  hum.' },
       { part: 'Growth', stage: 'past', percent: null, color: null, text: 'Holds all night.' },
       { part: 'Growth', stage: 'first', percent: null, color: null, text: 'One lamp.' },
@@ -58,8 +58,8 @@ test('a new ability can start with its effects, growth and limitations', async (
     ],
   });
   assert.equal(await w.read('Abilities/Lampfall.md'), [
-    '---', 'Type: Ability', 'Colors: [Violet]', 'Needs: solo', '---', '# Lampfall', '', 'Every lamp goes dark.', '',
-    '## Effects', '', '- Sight: The lamps turn violet first.', '- Sound: A hum.', '',
+    '---', 'Type: Ability', 'Colors: [Purple]', 'Needs: solo', '---', '# Lampfall', '', 'Every lamp goes dark.', '',
+    '## Effects', '', '- Sight: The lamps turn purple first.', '- Sound: A hum.', '',
     '## Growth', '', '- At first: One lamp.', '- Around 40%: A whole room.', '- Past soft cap: Holds all night.', '',
     '## Limitations', '', '- Only indoors.', '',
   ].join('\n'));
@@ -71,18 +71,18 @@ test('a new ability can start with its effects, growth and limitations', async (
 test('a stage can follow one of the ability’s colors instead of their skill with it', async (t) => {
   const w = await fixture(t);
   await w.send('new-note', {
-    name: 'Flare Bend', folder: 'Abilities', type: 'Ability', colors: ['Red', 'Violet'], needs: 'seasoning', ledBy: 'Red', props: [], text: '',
+    name: 'Flare Bend', folder: 'Abilities', type: 'Ability', colors: ['Red', 'Purple'], needs: 'seasoning', ledBy: 'Red', props: [], text: '',
     parts: [
-      { part: 'Growth', stage: 'around', percent: 20, color: 'Violet', text: 'A slight bend.' },
+      { part: 'Growth', stage: 'around', percent: 20, color: 'Purple', text: 'A slight bend.' },
       { part: 'Growth', stage: 'first', percent: null, color: null, text: 'A spark.' },
     ],
   });
-  assert.match(await w.read('Abilities/Flare Bend.md'), /## Growth\n\n- At first: A spark\.\n- Violet around 20%: A slight bend\.\n$/);
+  assert.match(await w.read('Abilities/Flare Bend.md'), /## Growth\n\n- At first: A spark\.\n- Purple around 20%: A slight bend\.\n$/);
 });
 
 test('a new note with parts it can’t have is refused, and nothing is made', async (t) => {
   const w = await fixture(t);
-  const base = { name: 'Lampfall', folder: 'Abilities', type: 'Ability', colors: ['Violet'], needs: 'solo', ledBy: '', props: [], text: '' };
+  const base = { name: 'Lampfall', folder: 'Abilities', type: 'Ability', colors: ['Purple'], needs: 'solo', ledBy: '', props: [], text: '' };
   const refused = async (change, pattern) => {
     const reply = await w.send('new-note', { ...base, ...change }, 400);
     assert.match(reply.error, pattern);
@@ -107,7 +107,7 @@ test('a line added from an ability’s page goes in its section, in order, and c
   await w.send('ability-part', { id: 'Abilities/Hush', line: { part: 'Effects', kind: 'Sound', text: 'A hum.' } });
   await w.send('ability-part', { id: 'Abilities/Hush', line: { part: 'Limitations', text: 'Only indoors.' } });
   assert.equal(await w.read('Abilities/Hush.md'), [
-    '---', 'Type: Ability', 'Colors: [Violet]', '---', '# Hush', '', 'Make a room go quiet.', '',
+    '---', 'Type: Ability', 'Colors: [Purple]', '---', '# Hush', '', 'Make a room go quiet.', '',
     '## Effects', '', '- Sound: A hum.', '',
     '## Growth', '', '- At first: One voice.', '- Around 40%: A whole room.', '- At soft cap: A whole street.', '',
     '## Limitations', '', '- Only indoors.', '',
@@ -259,7 +259,7 @@ test('a first try after the day it worked, or before drinking its colors, is ref
     ability: 'Abilities/Hush', day: 12, approx: false, note: 'Shaky at first.', learned, learnedWas: undefined,
   }, status);
   assert.match((await send({ way: 'alone', who: null, firstTried: 20, approx: false, note: '' }, 400)).error, /after the day they learned it, Day 12/);
-  assert.match((await send({ way: 'alone', who: null, firstTried: 5, approx: false, note: '' }, 409)).error, /first tried Hush before drinking Violet/);
+  assert.match((await send({ way: 'alone', who: null, firstTried: 5, approx: false, note: '' }, 409)).error, /first tried Hush before drinking Purple/);
   // The page saw a Learned note that isn't there.
   await w.send('ability', {
     id: 'Jory', action: 'edit', raw: hush?.raw, line: hush?.line, section: hush?.section, block: hush?.block,
@@ -270,8 +270,8 @@ test('a first try after the day it worked, or before drinking its colors, is ref
 });
 
 test('with a Learned note, listing an ability twice still says why, and someone without a note keeps their link', async (t) => {
-  const K = '---\nType: Character\nColors: [Violet]\n---\n# K\n\n## Advancement\n\n- Day 4: Drank Violet.\n\n## Abilities\n\n- Day 10: [[Hush]]. Mine.\n  - Learned: Taught by [[Nobody Yet|Nob]]. Hard.\n  - Day 20: Around 30%. Better.\n';
-  const w = await tempWiki({ 'Hush.md': '---\nType: Ability\nColors: [Violet]\n---\nGo.\n', 'K.md': K }, { colorWords });
+  const K = '---\nType: Character\nColors: [Purple]\n---\n# K\n\n## Advancement\n\n- Day 4: Drank Purple.\n\n## Abilities\n\n- Day 10: [[Hush]]. Mine.\n  - Learned: Taught by [[Nobody Yet|Nob]]. Hard.\n  - Day 20: Around 30%. Better.\n';
+  const w = await tempWiki({ 'Hush.md': '---\nType: Ability\nColors: [Purple]\n---\nGo.\n', 'K.md': K }, { colorWords });
   t.after(w.stop);
   const a = () => w.vault.magic?.people[0]?.abilities[0];
   const how = a()?.learnedHow;

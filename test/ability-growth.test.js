@@ -7,28 +7,28 @@ import { dayView } from '../lib/views.js';
 import { abilityChoices, summaryOf } from '../lib/abilities.js';
 import { tempVault } from './helpers.js';
 
-const NAMES = ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Violet'];
+const NAMES = ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple'];
 const COLORS = Object.fromEntries(NAMES.map((n) => [n, '#888888']));
 
-const MAGIC = '# Magic\n\n## Solo Bounds\n\n### Red\n\n**Max**\n- Fire.\n\n## Pairs\n\n- **Red + Violet:** light in two places → Afterglow.\n';
+const MAGIC = '# Magic\n\n## Solo Bounds\n\n### Red\n\n**Max**\n- Fire.\n\n## Pairs\n\n- **Red + Purple:** light in two places → Afterglow.\n';
 const ABILITY = (props, body = '') => `---\nType: Ability\n${props}\n---\n\nWhat it does.\n${body}`;
 const CHAR = (advancement, abilities) =>
-  `---\nType: Character\nColors: [Violet, Red]\n---\n\n# Someone\n\n## Advancement\n\n${advancement.join('\n')}\n\n## Abilities\n\n${abilities.join('\n')}\n`;
+  `---\nType: Character\nColors: [Purple, Red]\n---\n\n# Someone\n\n## Advancement\n\n${advancement.join('\n')}\n\n## Abilities\n\n${abilities.join('\n')}\n`;
 
-const CLIMB = ['- Day 10: Drank Violet.', '- Day 20: Violet around 40%.', '- Day 30: Violet at soft cap.', '- Day 40: Drank Red.', '- Day 60: Red at soft cap.', '- Day 70: Built the Red + Violet dual system.'];
+const CLIMB = ['- Day 10: Drank Purple.', '- Day 20: Purple around 40%.', '- Day 30: Purple at soft cap.', '- Day 40: Drank Red.', '- Day 60: Red at soft cap.', '- Day 70: Built the Red + Purple dual system.'];
 
-const HUSH = '\n## Effects\n\n- Sight: A violet haze first.\n- Sound: A hum.\n\n## Growth\n\n- At first: One voice.\n- Around 40%: A whole room.\n- At soft cap: A whole street.\n- Past soft cap: Without the haze.\n\n## Limitations\n\n- Only what they can carry.\n';
+const HUSH = '\n## Effects\n\n- Sight: A purple haze first.\n- Sound: A hum.\n\n## Growth\n\n- At first: One voice.\n- Around 40%: A whole room.\n- At soft cap: A whole street.\n- Past soft cap: Without the haze.\n\n## Limitations\n\n- Only what they can carry.\n';
 
 let vault;
 let cleanup;
 before(async () => {
   ({ vault, cleanup } = await tempVault({
     'Magic.md': MAGIC,
-    'Abilities/Hush.md': ABILITY('Colors: [Violet]', HUSH),
-    'Abilities/Bend.md': ABILITY('Colors: [Red, Violet]\nNeeds: seasoning\nLed by: Violet',
+    'Abilities/Hush.md': ABILITY('Colors: [Purple]', HUSH),
+    'Abilities/Bend.md': ABILITY('Colors: [Red, Purple]\nNeeds: seasoning\nLed by: Purple',
       '\n## Growth\n\n- At first: A flicker.\n- At soft cap: A steady beam.\n- Red at first: Barely warm.\n- Red around 50%: Hot enough to light paper.\n'),
-    'Abilities/Beacon.md': ABILITY('Colors: [Red, Violet]\nNeeds: fused', '\n## Growth\n\n- At first: Holds for a blink.\n- Around 30%: Holds for a breath.\n- At soft cap: Holds all day.\n'),
-    'Abilities/Messy.md': ABILITY('Colors: [Red, Violet]\nNeeds: fused', '\n## Growth\n\n- Eventually: everything.\n- Red at first: no.\n- Around 100%: never.\n'),
+    'Abilities/Beacon.md': ABILITY('Colors: [Red, Purple]\nNeeds: fused', '\n## Growth\n\n- At first: Holds for a blink.\n- Around 30%: Holds for a breath.\n- At soft cap: Holds all day.\n'),
+    'Abilities/Messy.md': ABILITY('Colors: [Red, Purple]\nNeeds: fused', '\n## Growth\n\n- Eventually: everything.\n- Red at first: no.\n- Around 100%: never.\n'),
     'Jory.md': CHAR(CLIMB, [
       '- Day 12: [[Hush]]. Shaky at first.',
       '  - Day 25: Down to a soft hum.',
@@ -58,7 +58,7 @@ const ability = (title) => vault.magic.abilities.find((a) => a.title === title);
 test('a Growth line starts with its stage, and may name a color first', () => {
   assert.deepEqual(readGrowthStage('At first: one voice', NAMES), { color: null, percent: 0, past: false, label: 'At first', rest: 'one voice' });
   assert.deepEqual(readGrowthStage('around 40 %: a room', NAMES), { color: null, percent: 40, past: false, label: 'Around 40%', rest: 'a room' });
-  assert.deepEqual(readGrowthStage('Violet at soft cap:', NAMES), { color: 'Violet', percent: 85, past: false, label: 'At soft cap', rest: '' });
+  assert.deepEqual(readGrowthStage('Purple at soft cap:', NAMES), { color: 'Purple', percent: 85, past: false, label: 'At soft cap', rest: '' });
   assert.deepEqual(readGrowthStage('beyond the soft cap: more', NAMES), { color: null, percent: 85, past: true, label: 'Past soft cap', rest: 'more' });
   assert.equal(readGrowthStage('Eventually: everything', NAMES), null);
   assert.equal(readGrowthStage('At first without a colon', NAMES), null);
@@ -94,11 +94,11 @@ test('an ability note keeps its Growth stages, and says what it can’t read', (
 test('every ability has its own level, from 0% when picked up, whatever their colors are at', () => {
   const hush = theirs('Jory', 'Hush');
   assert.deepEqual(hush.progress.map((p) => [p.day, p.html]), [[25, 'Down to a soft hum.'], [50, 'Steady now.']]);
-  // Violet is at its soft cap, but nothing says she's practiced Hush, so she's where it starts.
+  // Purple is at its soft cap, but nothing says she's practiced Hush, so she's where it starts.
   assert.equal(hush.level, 0);
   assert.deepEqual(hush.growth, [{ color: null, level: 0, stage: { label: 'At first', html: 'One voice.' } }]);
-  // How strong she was when she learned it: Violet was on its way from 0% on Day 10 to 40% on Day 20.
-  assert.deepEqual(hush.learnedAt, [{ color: 'Violet', level: 8 }]);
+  // How strong she was when she learned it: Purple was on its way from 0% on Day 10 to 40% on Day 20.
+  assert.deepEqual(hush.learnedAt, [{ color: 'Purple', level: 8 }]);
   const user = ability('Hush').users.find((u) => u.id === 'Jory');
   assert.deepEqual([user.growth, user.learnedAt], [hush.growth, hush.learnedAt]);
 });
@@ -108,7 +108,7 @@ test('a stage naming one of its colors follows their level in that color', () =>
     { color: null, level: 0, stage: { label: 'At first', html: 'A flicker.' } },
     { color: 'Red', level: 85, stage: { label: 'Around 50%', html: 'Hot enough to light paper.' } },
   ]);
-  assert.deepEqual(theirs('Jory', 'Bend').learnedAt, [{ color: 'Red', level: 21 }, { color: 'Violet', level: 85 }]);
+  assert.deepEqual(theirs('Jory', 'Bend').learnedAt, [{ color: 'Red', level: 21 }, { color: 'Purple', level: 85 }]);
 });
 
 test('skill is the level last written, from 0% when picked up', () => {
@@ -145,13 +145,13 @@ test('progress notes are checked: not before it was picked up, and never at 100%
 test('a progress note from before they could use the ability is flagged, even with no day on the ability', async (t) => {
   const w = await tempVault({
     'Magic.md': MAGIC,
-    'Abilities/Hush.md': ABILITY('Colors: [Violet]', HUSH),
-    'Orrin.md': CHAR(['- Day 4: Drank Violet.'], ['- [[Hush]]. Lands facing west.', '  - Day 1: Around 21%.', '  - Day 9: Around 30%.']),
+    'Abilities/Hush.md': ABILITY('Colors: [Purple]', HUSH),
+    'Orrin.md': CHAR(['- Day 4: Drank Purple.'], ['- [[Hush]]. Lands facing west.', '  - Day 1: Around 21%.', '  - Day 9: Around 30%.']),
   }, { colorWords: COLORS });
   t.after(w.cleanup);
   const problems = w.vault.magic.people[0].problems;
   assert.equal(problems.length, 1);
-  assert.match(problems[0], /Abilities, Day 1: that note on Hush is from before they could use it: Violet hasn’t been drunk yet\./);
+  assert.match(problems[0], /Abilities, Day 1: that note on Hush is from before they could use it: Purple hasn’t been drunk yet\./);
 });
 
 test('an ability’s summary is the first paragraph of its note, after any title', () => {
@@ -173,8 +173,8 @@ test('a Learned note reads its way, who, first try and the rest', () => {
 test('notes indented under a Learned or progress note still show, with it, on both pages', async (t) => {
   const w = await tempVault({
     'Magic.md': MAGIC,
-    'Abilities/Hush.md': ABILITY('Colors: [Violet]'),
-    'K.md': CHAR(['- Day 4: Drank Violet.'], ['- Day 10: [[Hush]]', '  - Learned: Worked it out alone.', '    - In the rain, she says.', '  - Day 20: Around 30%.', '    - Mostly at night.', '  - Her own aside.']),
+    'Abilities/Hush.md': ABILITY('Colors: [Purple]'),
+    'K.md': CHAR(['- Day 4: Drank Purple.'], ['- Day 10: [[Hush]]', '  - Learned: Worked it out alone.', '    - In the rain, she says.', '  - Day 20: Around 30%.', '    - Mostly at night.', '  - Her own aside.']),
   }, { colorWords: COLORS });
   t.after(w.cleanup);
   const mine = w.vault.magic.people[0].abilities[0];
@@ -191,11 +191,11 @@ test('the abilities offered are the ones in their colors: usable now with the fi
   const choices = Object.fromEntries(person('Jory').choices.map((c) => [vault.magic.abilities.find((a) => a.id === c.id).title, [c.blocked, c.from]]));
   assert.deepEqual(choices, {
     Hush: [null, 10],
-    // Led by Violet, which she drank first, so from the day she drank Red.
+    // Led by Purple, which she drank first, so from the day she drank Red.
     Bend: [null, 40],
     Beacon: [null, 70],
     Messy: [null, 70],
   });
-  const early = abilityChoices(vault.magic.abilities, ['Violet', 'Red'], [{ day: 10, kind: 'drank', color: 'Violet' }], NAMES);
+  const early = abilityChoices(vault.magic.abilities, ['Purple', 'Red'], [{ day: 10, kind: 'drank', color: 'Purple' }], NAMES);
   assert.deepEqual(early.find((c) => c.id === 'Abilities/Beacon'), { id: 'Abilities/Beacon', blocked: 'Red hasn’t been drunk yet', from: null });
 });

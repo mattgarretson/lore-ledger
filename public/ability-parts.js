@@ -105,7 +105,7 @@ const partForms = new DraftBook('ability part', (d) => `${d.part}: ${d.part === 
 /** Who a Growth stage follows, in words. */
 export const FOLLOWS_WORDS = 'Stages follow each person’s own skill with it, which starts at 0% when they learn it and changes when a progress note on their page gives a new level. Pick a color instead for something that grows with their level in that color.';
 
-/** Their level in its colors when they learned it, in words, like "Violet about 40%".
+/** Their level in its colors when they learned it, in words, like "Purple about 40%".
  * @param {import('../lib/types.js').LearnedAt[]} learned */
 export const learnedWords = (learned) => learned.map((l) => `${l.color} ${l.level === null ? 'not drunk yet' : `~${l.level}%`}`).join(', ');
 

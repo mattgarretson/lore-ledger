@@ -13,7 +13,7 @@ import { readCalendar, readSettings } from '../lib/wikidata.js';
 import { dayView } from '../lib/views.js';
 import { tempVault, tempWiki } from './helpers.js';
 
-const NAMES = ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Violet'];
+const NAMES = ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple'];
 const COLORS = Object.fromEntries(NAMES.map((n) => [n, '#888888']));
 const milestones = (lines) => readAdvancement(`## Advancement\n\n${lines.join('\n')}\n`, NAMES).milestones;
 

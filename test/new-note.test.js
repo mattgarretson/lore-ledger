@@ -6,7 +6,7 @@ import path from 'node:path';
 import { tempWiki } from './helpers.js';
 import { newNoteText } from '../lib/props.js';
 
-const colorWords = { Red: '#a00', Blue: '#00a', Green: '#0a0', Violet: '#80a' };
+const colorWords = { Red: '#a00', Blue: '#00a', Green: '#0a0', Purple: '#80a' };
 const files = {
   'People/Watch/Mira.md': '---\nType: Character\nColors: [Red]\n---\n# Mira\n\nSings. [[Ember Step]]\n\n## Abilities\n\n- [[Ember Step]]\n',
   'Abilities/Wicklight.md': '---\nType: Ability\nColors: [Red]\nNeeds: solo\n---\n# Wicklight\n\nGlow.\n',
@@ -158,7 +158,7 @@ test('a refusal says why and leaves the vault and its history untouched', async 
     [{ colors: [] }, /Colors is empty/],
     [{ colors: ['Mauve'] }, /aren’t all colors/],
     [{ colors: ['Red', 'red'] }, /listed twice/],
-    [{ colors: ['Red', 'Blue', 'Green', 'Violet'] }, /more than 3/],
+    [{ colors: ['Red', 'Blue', 'Green', 'Purple'] }, /more than 3/],
     [{ colors: ['Red', 'Blue'] }, /Needs is solo/],
     [{ colors: ['Red', 'Blue'], needs: 'seasoning' }, /Led by/],
     [{ needs: 'magic' }, /can only be/],

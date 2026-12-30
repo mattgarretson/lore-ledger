@@ -56,7 +56,7 @@ Type: Place
 
 ## The Gallery
 
-Red + Violet happens up here. ==Highlighted== text. %%A secret comment%%
+Red + Purple happens up here. ==Highlighted== text. %%A secret comment%%
 This line has an id ^rail-note
 
 \`\`\`
@@ -85,7 +85,7 @@ Links to [[Nothing Here]] and [[characters/mira fen]] and [standard](Characters/
 };
 
 before(async () => {
-  ({ root, vault, base, stop, server } = await tempWiki(FILES, { aliasProperties: ['Full name'], colorWords: { Red: '#d64533', Violet: '#8a55c9' } }, { host: '127.0.0.1' }));
+  ({ root, vault, base, stop, server } = await tempWiki(FILES, { aliasProperties: ['Full name'], colorWords: { Red: '#d64533', Purple: '#8a55c9' } }, { host: '127.0.0.1' }));
   await mkdir(path.join(root, 'Empty Folder'));
   await vault.refresh();
 });
