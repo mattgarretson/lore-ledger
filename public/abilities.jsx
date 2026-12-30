@@ -2,7 +2,6 @@
 import { h } from 'preact';
 import { ColorChip, NewLink, StoryDay } from './components.js';
 import { useEffect, useState } from 'preact/hooks';
-import { html } from 'htm/preact';
 import { DraftBook } from './drafts.js';
 import { EntryFeedback, EntryHead, useEntryForm, useEntryPanel } from './entry-form.js';
 import { save, showFailure } from './data.js';
@@ -31,17 +30,18 @@ function needsWords(magic, a) {
 
 /** What an ability needs, with color chips and a link to the combo. @param {{ magic: Magic, ability: Ability }} props */
 function Needs({ magic, ability: a }) {
-  if (!a.colors.length) return html`No colors listed yet`;
-  if (a.needs === 'solo') return html`<${ColorChip} magic=${magic} name=${a.colors[0]} /> alone`;
+  const first = a.colors[0];
+  if (!first) return <>No colors listed yet</>;
+  if (a.needs === 'solo') return <><ColorChip magic={magic} name={first} /> alone</>;
   if (a.needs === 'seasoning') {
-    const lead = a.ledBy ?? a.colors[0];
+    const lead = a.ledBy ?? first;
     const other = a.colors.find((c) => c !== lead);
     // Its note may list only one color; that's warned about on the note, and must not break the panel.
-    return other ? html`<${ColorChip} magic=${magic} name=${lead} /> leading, seasoned with <${ColorChip} magic=${magic} name=${other} />` : html`<${ColorChip} magic=${magic} name=${lead} /> leading, seasoned with a second color not listed yet`;
+    return other ? <><ColorChip magic={magic} name={lead} /> leading, seasoned with <ColorChip magic={magic} name={other} /></> : <><ColorChip magic={magic} name={lead} /> leading, seasoned with a second color not listed yet</>;
   }
   const combo = [...magic.pairs, ...magic.triples].find((x) => x.key === a.key);
-  const colors = a.colors.map((c, i) => html`${i ? '/' : ''}<${ColorChip} magic=${magic} name=${c} />`);
-  return combo ? html`Fused, <a href=${`/combo/${combo.key}`} data-combo=${combo.key}>${combo.name}</a> (${colors})` : html`Fused, ${colors}`;
+  const colors = a.colors.map((c, i) => <>{i ? '/' : ''}<ColorChip magic={magic} name={c} /></>);
+  return combo ? <>Fused, <a href={`/combo/${combo.key}`} data-combo={combo.key}>{combo.name}</a> ({colors})</> : <>Fused, {colors}</>;
 }
 
 /**
@@ -123,60 +123,61 @@ function AbilityForm({ person, magic, session, onDone }) {
 
   const option = (/** @type {Ability} */ a) => {
     const why = choice.get(a.id)?.blocked;
-    return html`<option key=${a.id} value=${a.id} disabled=${typeof why === 'string' && a.id !== original?.id}>${a.title}: ${needsWords(magic, a)}${why ? ` (${why})` : ''}</option>`;
+    return <option key={a.id} value={a.id} disabled={typeof why === 'string' && a.id !== original?.id}>{a.title}: {needsWords(magic, a)}{why ? ` (${why})` : ''}</option>;
   };
   // When they drank each of its colors, so there's no looking it up elsewhere.
   const drank = chosen ? chosen.colors.map((c) => {
     const held = person.now.colors.find((x) => x.name === c);
     return held?.drankOn != null ? `${c} on Day ${held.drankOn}` : `${c} not yet`;
   }) : [];
-  return html`
-    <form aria-label="Ability entry" class="adv-form" data-draft=${session.serial} inert=${busy} aria-busy=${String(busy)}
-      aria-describedby=${session.issue ? 'issue-' + session.serial : undefined} onSubmit=${saveForm} onKeyDown=${onKeyDown}>
-      <${EntryHead} title=${original ? 'Change ability' : 'New ability'} session=${session} was=${original?.raw} />
+  return (
+    <form aria-label="Ability entry" class="adv-form" data-draft={session.serial} inert={busy} aria-busy={busy}
+      aria-describedby={session.issue ? 'issue-' + session.serial : undefined} onSubmit={saveForm} onKeyDown={onKeyDown}>
+      <EntryHead title={original ? 'Change ability' : 'New ability'} session={session} was={original?.raw} />
       <div class="adv-field">
-        <label for=${`entry-${session.serial}-ability`}>Ability</label>
-        <select id=${`entry-${session.serial}-ability`} value=${draft.ability} onChange=${(/** @type {Event} */ e) => set({ ability: valueOf(e) })}>
+        <label for={`entry-${session.serial}-ability`}>Ability</label>
+        <select id={`entry-${session.serial}-ability`} value={draft.ability} onChange={(/** @type {Event} */ e) => set({ ability: valueOf(e) })}>
           <option value="">Pick an ability</option>
-          ${!chosen && draft.ability && html`<option value=${draft.ability}>${draft.ability} (unavailable)</option>`}
-          ${kept && html`<optgroup label="Already listed">${option(kept)}</optgroup>`}
-          ${usable.length > 0 && html`<optgroup label="Can use now">${usable.map(option)}</optgroup>`}
-          ${later.length > 0 && html`<optgroup label="Eligible in future">${later.map(option)}</optgroup>`}
+          {!chosen && draft.ability && <option value={draft.ability}>{draft.ability} (unavailable)</option>}
+          {kept && <optgroup label="Already listed">{option(kept)}</optgroup>}
+          {usable.length > 0 && <optgroup label="Can use now">{usable.map(option)}</optgroup>}
+          {later.length > 0 && <optgroup label="Eligible in future">{later.map(option)}</optgroup>}
         </select>
-        ${!original && html`<${NewLink} label="Make a new one" type="Ability" person=${person.id} />`}
+        {!original && <NewLink label="Make a new one" type="Ability" person={person.id} />}
       </div>
-      ${chosen && html`<p class="hub-sub ability-when">Drank ${drank.join(' · ')}${picked?.from != null ? html` · could use it from Day ${picked.from}` : picked?.blocked ? ` · can’t use it yet: ${picked.blocked}` : ''}.</p>`}
+      {chosen && <p class="hub-sub ability-when">Drank {drank.join(' · ')}{picked?.from != null ? <> · could use it from Day {picked.from}</> : picked?.blocked ? ` · can’t use it yet: ${picked.blocked}` : ''}.</p>}
       <div class="adv-row">
-        <label>Day <input type="number" min="0" step="1" inputmode="numeric" placeholder="if known" value=${draft.day} onInput=${(/** @type {Event} */ e) => set({ day: valueOf(e) })} /></label>
-        <label class="adv-check"><input type="checkbox" checked=${draft.approx} disabled=${draft.day === ''} onChange=${(/** @type {Event} */ e) => set({ approx: /** @type {HTMLInputElement} */ (e.currentTarget).checked })} /> Roughly</label>
+        <label>Day <input type="number" min="0" step="1" inputmode="numeric" placeholder="if known" value={draft.day} onInput={(/** @type {Event} */ e) => set({ day: valueOf(e) })} /></label>
+        <label class="adv-check"><input type="checkbox" checked={draft.approx} disabled={draft.day === ''} onChange={(/** @type {Event} */ e) => set({ approx: /** @type {HTMLInputElement} */ (e.currentTarget).checked })} /> Roughly</label>
       </div>
-      <label class="adv-note">Their own version, if any <input type="text" value=${draft.note} placeholder="How theirs looks or works" onInput=${(/** @type {Event} */ e) => set({ note: valueOf(e) })} /></label>
+      <label class="adv-note">Their own version, if any <input type="text" value={draft.note} placeholder="How theirs looks or works" onInput={(/** @type {Event} */ e) => set({ note: valueOf(e) })} /></label>
       <fieldset class="adv-learned"><legend>How they learned it <small>Optional</small></legend>
         <div class="adv-row">
-          <select aria-label="How they learned it" value=${draft.way} onChange=${(/** @type {Event} */ e) => set({ way: /** @type {Draft['way']} */ (valueOf(e)) })}>
-            ${WAYS.map(([value, label]) => html`<option key=${value} value=${value}>${label}</option>`)}
+          <select aria-label="How they learned it" value={draft.way} onChange={(/** @type {Event} */ e) => set({ way: /** @type {Draft['way']} */ (valueOf(e)) })}>
+            {WAYS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
-          ${(draft.way === 'taught' || draft.way === 'heard') && html`<label>${draft.way === 'taught' ? 'Taught by' : 'Heard of'} <select value=${draft.who} onChange=${(/** @type {Event} */ e) => set({ who: valueOf(e) })}>
-            <option value="">${draft.way === 'taught' ? 'Someone' : 'Someone using it'}</option>
-            ${magic.people.filter((p) => p.id !== person.id).map((p) => html`<option key=${p.id} value=${p.id}>${p.title}</option>`)}
-            ${original?.learnedHow?.who && !magic.people.some((p) => p.id === original.learnedHow?.who?.id) && html`<option value=${original.learnedHow.who.id ?? original.learnedHow.who.link}>${original.learnedHow.who.name}${original.learnedHow.who.id ? '' : ' (no note yet)'}</option>`}
-          </select></label>`}
+          {(draft.way === 'taught' || draft.way === 'heard') && (<label>{draft.way === 'taught' ? 'Taught by' : 'Heard of'} <select value={draft.who} onChange={(/** @type {Event} */ e) => set({ who: valueOf(e) })}>
+            <option value="">{draft.way === 'taught' ? 'Someone' : 'Someone using it'}</option>
+            {magic.people.filter((p) => p.id !== person.id).map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+            {original?.learnedHow?.who && !magic.people.some((p) => p.id === original.learnedHow?.who?.id) && <option value={original.learnedHow.who.id ?? original.learnedHow.who.link}>{original.learnedHow.who.name}{original.learnedHow.who.id ? '' : ' (no note yet)'}</option>}
+          </select></label>)}
         </div>
         <div class="adv-row">
-          <label>First tried on <input type="number" min="0" step="1" inputmode="numeric" placeholder="day" value=${draft.tried} onInput=${(/** @type {Event} */ e) => set({ tried: valueOf(e) })} /></label>
-          <label class="adv-check"><input type="checkbox" checked=${draft.triedApprox} disabled=${draft.tried === ''} onChange=${(/** @type {Event} */ e) => set({ triedApprox: /** @type {HTMLInputElement} */ (e.currentTarget).checked })} /> About then</label>
-          ${/^\d+$/.test(draft.tried) && /^\d+$/.test(draft.day) && Number(draft.day) > Number(draft.tried) && html`<span class="hub-sub">${Number(draft.day) - Number(draft.tried)} days before it worked</span>`}
+          <label>First tried on <input type="number" min="0" step="1" inputmode="numeric" placeholder="day" value={draft.tried} onInput={(/** @type {Event} */ e) => set({ tried: valueOf(e) })} /></label>
+          <label class="adv-check"><input type="checkbox" checked={draft.triedApprox} disabled={draft.tried === ''} onChange={(/** @type {Event} */ e) => set({ triedApprox: /** @type {HTMLInputElement} */ (e.currentTarget).checked })} /> About then</label>
+          {/^\d+$/.test(draft.tried) && /^\d+$/.test(draft.day) && Number(draft.day) > Number(draft.tried) && <span class="hub-sub">{Number(draft.day) - Number(draft.tried)} days before it worked</span>}
         </div>
-        <label class="adv-note">How it went <input type="text" value=${draft.how} placeholder="Three nights of practice first" onInput=${(/** @type {Event} */ e) => set({ how: valueOf(e) })} /></label>
+        <label class="adv-note">How it went <input type="text" value={draft.how} placeholder="Three nights of practice first" onInput={(/** @type {Event} */ e) => set({ how: valueOf(e) })} /></label>
       </fieldset>
-      ${early && html`<p class="new-hint is-problem" role="status">Day ${Number(draft.day)} is before Day ${picked?.from}, the first day they could use it.</p>`}
-      ${h(EntryFeedback, { session, title: 'Not saved. They couldn’t use that yet.' })}
-      ${!chosen && html`<p class="adv-preview">Pick an ability.</p>`}
+      {early && <p class="new-hint is-problem" role="status">Day {Number(draft.day)} is before Day {picked?.from}, the first day they could use it.</p>}
+      {h(EntryFeedback, { session, title: 'Not saved. They couldn’t use that yet.' })}
+      {!chosen && <p class="adv-preview">Pick an ability.</p>}
       <div class="adv-row">
-        <button type="submit" class="decide-save" disabled=${!chosen || !dayOk || busy}>${session.pending ? 'Saving…' : original ? 'Save change' : 'Add ability'}</button>
-        <button type="button" class="button-plain" onClick=${close}>Cancel</button>
+        <button type="submit" class="decide-save" disabled={!chosen || !dayOk || busy}>{session.pending ? 'Saving…' : original ? 'Save change' : 'Add ability'}</button>
+        <button type="button" class="button-plain" onClick={close}>Cancel</button>
       </div>
-    </form>`;
+    </form>
+  );
 }
 
 /**
@@ -232,28 +233,29 @@ export function AbilitiesPanel({ id, world, calendar, anchor }) {
   const anchors = eventAnchors('ability', list);
   /** @param {PersonAbility} a */
   const when = a => a.day === null
-    ? html`<span class="adv-day">${reading && html`<span class="undated">Undated</span>`}</span>`
-    : html`<${StoryDay} day=${a.day} approx=${a.approx} calendar=${calendar} />`;
+    ? <span class="adv-day">{reading && <span class="undated">Undated</span>}</span>
+    : <StoryDay day={a.day} approx={a.approx} calendar={calendar} />;
   /** What the ability does, their own version of it, and how far along they are.
    * @param {PersonAbility} a @param {Ability | undefined} ability */
-  const about = (a, ability) => html`
-    ${ability && h(AbilitySummary, { ability })}
-    ${a.html && html`<span class="ability-own"><span class="own-label">${person.title}’s version:</span> <span dangerouslySetInnerHTML=${{ __html: a.html }}></span></span>`}
-    ${ability && h(HowLearned, { how: a.learnedHow, day: a.day })}
-    ${ability && h(GrowthNow, { growth: a.growth, level: a.level, since: a.since })}
-    ${ability && h(LearnedAt, { learned: a.learnedAt })}`;
+  const about = (a, ability) => <>
+    {ability && h(AbilitySummary, { ability })}
+    {a.html && <span class="ability-own"><span class="own-label">{person.title}’s version:</span> <span dangerouslySetInnerHTML={{ __html: a.html }}></span></span>}
+    {ability && h(HowLearned, { how: a.learnedHow, day: a.day })}
+    {ability && h(GrowthNow, { growth: a.growth, level: a.level, since: a.since })}
+    {ability && h(LearnedAt, { learned: a.learnedAt })}
+  </>;
   /** Their progress notes on an ability, with Edit and Delete on each in edit mode, and the form
    * in place of the one being changed. @param {PersonAbility} a @param {Ability} ability */
-  const progressRows = (a, ability) => a.progress.length > 0 && html`<div class="adv-progress">${h(ProgressList, {
+  const progressRows = (a, ability) => a.progress.length > 0 && (<div class="adv-progress">{h(ProgressList, {
     progress: a.progress, calendar,
     row: (p) => ({
       form: progressAt === a && changing?.raw === p.raw && !changed ? progressForm(a, ability) : null,
-      tools: editMode && !busy && html`<span class="bullet-tools">
-        <button type="button" class="bullet-tool" onClick=${() => setProgress(progressForms.find(id) ?? progressForms.create(id, { ...a, editing: p }, progressFields(p)))}>Edit</button>
-        <button type="button" class="bullet-tool" onClick=${() => removeProgress(a, p)}>Delete</button>
-      </span>`,
+      tools: editMode && !busy && (<span class="bullet-tools">
+        <button type="button" class="bullet-tool" onClick={() => setProgress(progressForms.find(id) ?? progressForms.create(id, { ...a, editing: p }, progressFields(p)))}>Edit</button>
+        <button type="button" class="bullet-tool" onClick={() => removeProgress(a, p)}>Delete</button>
+      </span>),
     }),
-  })}</div>`;
+  })}</div>);
   /** @param {PersonAbility} a @param {import('../lib/types.js').AbilityProgress} p */
   const removeProgress = async (a, p) => {
     if (p.block && !confirm('Delete this progress note and the notes indented under it?')) return;
@@ -262,55 +264,61 @@ export function AbilitiesPanel({ id, world, calendar, anchor }) {
   };
   /** @param {PersonAbility} a @param {Ability | undefined} ability */
   const name = (a, ability) => ability
-    ? html`<a class="ability-name" href=${noteUrl(ability.id)} data-note=${ability.id}>${ability.title}</a>`
-    : html`<a class="ability-name wanted" aria-description="Ability note unavailable" href=${noteUrl(a.target)}>${a.name}</a>`;
-  return html`
-    <section class="refs adv adv-abilities" ref=${panel}>
-      ${missing && html`<p class="warning">The original ability moved or changed. Copy your draft before cancelling.</p>
-        ${form}`}
-      ${lost && progress?.target && lostAbility && html`<p class="warning">${changing ? 'The progress note you were changing' : 'The ability this note was for'} moved or changed. Copy your draft before cancelling.</p>
-        ${progressForm(progress.target, lostAbility)}`}
-      <h2 class="refs-head panel-head" id=${anchor} tabindex="-1">Abilities <span>${list.length || ''}</span></h2>
-      ${list.length > 0
-        ? html`
-          <ol class=${'adv-list' + (reading ? ' ability-rows' : '')}>
-            ${list.map((a, i) => {
+    ? <a class="ability-name" href={noteUrl(ability.id)} data-note={ability.id}>{ability.title}</a>
+    : <a class="ability-name wanted" aria-description="Ability note unavailable" href={noteUrl(a.target)}>{a.name}</a>;
+  return (
+    <section class="refs adv adv-abilities" ref={panel}>
+      {missing && <><p class="warning">The original ability moved or changed. Copy your draft before cancelling.</p>
+        {form}</>}
+      {lost && progress?.target && lostAbility && <><p class="warning">{changing ? 'The progress note you were changing' : 'The ability this note was for'} moved or changed. Copy your draft before cancelling.</p>
+        {progressForm(progress.target, lostAbility)}</>}
+      <h2 class="refs-head panel-head" id={anchor} tabindex={-1}>Abilities <span>{list.length || ''}</span></h2>
+      {list.length > 0
+        ? (
+          <ol class={'adv-list' + (reading ? ' ability-rows' : '')}>
+            {list.map((a, i) => {
               const ability = a.id ? magic.abilities.find((x) => x.id === a.id) : undefined;
-              return html`
-                <li key=${a.line} id=${anchors[i]}>
-                  ${editing === a
+              return (
+                <li key={a.line} id={anchors[i]}>
+                  {editing === a
                     ? form
                     : reading
-                      ? html`
-                        ${when(a)}
-                        <span class="ability-title">${name(a, ability)}${!ability && html` <span class="ability-needs">No ability note yet</span>`}</span>
-                        <span class="adv-what">${about(a, ability)}</span>
-                        ${a.notesHtml && html`<div class="adv-notes" dangerouslySetInnerHTML=${{ __html: a.notesHtml }}></div>`}
-                        ${ability && progressRows(a, ability)}`
-                      : html`
-                        ${when(a)}
+                      ? <>
+                        {when(a)}
+                        <span class="ability-title">{name(a, ability)}{!ability && <> <span class="ability-needs">No ability note yet</span></>}</span>
+                        <span class="adv-what">{about(a, ability)}</span>
+                        {a.notesHtml && <div class="adv-notes" dangerouslySetInnerHTML={{ __html: a.notesHtml }}></div>}
+                        {ability && progressRows(a, ability)}
+                      </>
+                      : <>
+                        {when(a)}
                         <span class="adv-what">
-                          ${name(a, ability)} <span class="ability-needs">${ability ? html`<${Needs} magic=${magic} ability=${ability} />` : 'No ability note yet'}</span>
-                          ${about(a, ability)}
+                          {name(a, ability)} <span class="ability-needs">{ability ? <Needs magic={magic} ability={ability} /> : 'No ability note yet'}</span>
+                          {about(a, ability)}
                         </span>
-                        ${editMode && !busy && html`
+                        {editMode && !busy && (
                           <span class="bullet-tools">
-                            ${ability && html`<button type="button" class="bullet-tool" data-entry-edit=${a.line} onClick=${() => start(a, fields(a))}>Edit</button>`}
-                            ${ability && html`<button type="button" class="bullet-tool" onClick=${() => setProgress(progressForms.find(id) ?? progressForms.create(id, { ...a, editing: null }, progressFields(null)))}>Add progress</button>`}
-                            <button type="button" class="bullet-tool" onClick=${() => remove(a)}>Delete</button>
-                          </span>`}
-                        ${a.notesHtml && html`<div class="adv-notes" dangerouslySetInnerHTML=${{ __html: a.notesHtml }}></div>`}
-                        ${ability && progressRows(a, ability)}
-                        ${progressAt === a && ability && !changing && progressForm(a, ability)}`}
-                </li>`;
+                            {ability && <button type="button" class="bullet-tool" data-entry-edit={a.line} onClick={() => start(a, fields(a))}>Edit</button>}
+                            {ability && <button type="button" class="bullet-tool" onClick={() => setProgress(progressForms.find(id) ?? progressForms.create(id, { ...a, editing: null }, progressFields(null)))}>Add progress</button>}
+                            <button type="button" class="bullet-tool" onClick={() => remove(a)}>Delete</button>
+                          </span>
+                        )}
+                        {a.notesHtml && <div class="adv-notes" dangerouslySetInnerHTML={{ __html: a.notesHtml }}></div>}
+                        {ability && progressRows(a, ability)}
+                        {progressAt === a && ability && !changing && progressForm(a, ability)}
+                      </>}
+                </li>
+              );
             })}
-          </ol>`
-        : (!reading || !person.extra.abilities) && html`<p class="none">No abilities yet.</p>`}
-      ${person.extra.abilities && html`<div class="adv-extra" dangerouslySetInnerHTML=${{ __html: person.extra.abilities }}></div>`}
-      ${(editMode || session) && (magic.abilities.length || (session && !session.target)
+          </ol>
+        )
+        : (!reading || !person.extra.abilities) && <p class="none">No abilities yet.</p>}
+      {person.extra.abilities && <div class="adv-extra" dangerouslySetInnerHTML={{ __html: person.extra.abilities }}></div>}
+      {(editMode || session) && (magic.abilities.length || (session && !session.target)
         ? (session && !session.target)
           ? form
-          : !busy && html`<button type="button" class="bullet-add" onClick=${() => start(null, fields(null))}>+ Add an ability</button>`
-        : html`<${NewLink} label="Make their first ability" type="Ability" person=${id} />`)}
-    </section>`;
+          : !busy && <button type="button" class="bullet-add" onClick={() => start(null, fields(null))}>+ Add an ability</button>
+        : <NewLink label="Make their first ability" type="Ability" person={id} />)}
+    </section>
+  );
 }
