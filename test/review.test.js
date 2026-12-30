@@ -107,7 +107,8 @@ test('bad requests and other sites change nothing', async () => {
 });
 
 test('every script the page loads is served as a script', async () => {
-  const scripts = (await readdir(new URL('../public/', import.meta.url))).filter((f) => f.endsWith('.js'));
+  // A .jsx file is served as the .js it's built into.
+  const scripts = (await readdir(new URL('../public/', import.meta.url))).filter((f) => /\.jsx?$/.test(f)).map((f) => f.replace(/x$/, ''));
   assert.ok(scripts.includes('app.js'));
   for (const name of scripts) {
     const res = await fetch(`${base}/${name}`);
@@ -117,13 +118,15 @@ test('every script the page loads is served as a script', async () => {
 
 test('everything the scripts import from each other exists', async () => {
   const folder = new URL('../public/', import.meta.url);
-  const scripts = (await readdir(folder)).filter((f) => f.endsWith('.js'));
+  const files = (await readdir(folder)).filter((f) => /\.jsx?$/.test(f));
+  // Imports name the address a script is served at, which for a .jsx file ends in .js.
+  const fileAt = new Map(files.map((f) => [f.replace(/x$/, ''), f]));
   const read = (name) => readFile(new URL(name, folder), 'utf8');
-  for (const name of scripts) {
+  for (const name of files) {
     const text = await read(name);
     for (const [, list, target] of text.matchAll(/import \{([^}]*)\} from '\.\/([^']+)'/g)) {
-      assert.ok(scripts.includes(target), `${name} imports ${target}`);
-      const other = await read(target);
+      assert.ok(fileAt.has(target), `${name} imports ${target}`);
+      const other = await read(fileAt.get(target));
       const exported = other.match(/export (?:async )?(?:const|let|function|class) ([\w$]+)|export \{ ([\w$]+) \}/g) ?? [];
       for (const specifier of list.split(',').map((w) => w.trim()).filter(Boolean)) {
         const [word] = specifier.split(/\s+as\s+/);

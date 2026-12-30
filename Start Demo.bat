@@ -9,8 +9,9 @@ if errorlevel 1 (
   exit /b 1
 )
 
-if not exist node_modules (
-  echo First run: installing what the demo needs...
+rem esbuild is the newest thing the demo needs, so a copy installed before it is brought up to date too.
+if not exist node_modules\esbuild (
+  echo Installing what the demo needs...
   call npm ci --omit=dev
   if errorlevel 1 (
     pause

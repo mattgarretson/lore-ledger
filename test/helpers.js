@@ -33,10 +33,10 @@ export async function tempVault(files, config = {}) {
 
 /** The same, with the wiki running on it. `base` is its address, `host` the name it's reached by.
  * @param {Files} files @param {Config} [config]
- * @param {{host?: 'localhost' | '127.0.0.1', allowAnyHost?: boolean}} [options] */
-export async function tempWiki(files, config = {}, { host = 'localhost', allowAnyHost = false } = {}) {
+ * @param {{host?: 'localhost' | '127.0.0.1', allowAnyHost?: boolean, client?: import('../lib/client.js').ClientFiles}} [options] */
+export async function tempWiki(files, config = {}, { host = 'localhost', allowAnyHost = false, client } = {}) {
   const made = await tempVault(files, config);
-  const server = createApp(made.vault, { allowAnyHost });
+  const server = createApp(made.vault, { allowAnyHost, client });
   try {
     await once(server.listen(0, '127.0.0.1'), 'listening');
   } catch (error) {

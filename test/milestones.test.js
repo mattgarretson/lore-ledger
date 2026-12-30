@@ -173,7 +173,7 @@ test('the color buttons can’t take away or reorder a color already drunk', asy
 /* ---------- the browser libraries ---------- */
 
 test('Preact and htm are served from where npm put them, and nothing else from node_modules', async () => {
-  for (const name of ['preact', 'preact-hooks', 'htm', 'htm-preact']) {
+  for (const name of ['preact', 'preact-hooks', 'preact-jsx-runtime', 'htm', 'htm-preact']) {
     const res = await fetch(`${base}/vendor/${name}.js`);
     assert.equal(res.status, 200, name);
     assert.match(res.headers.get('content-type'), /javascript/);
