@@ -1,5 +1,4 @@
 // One empty host per root. The router owns the host, Preact owns its children.
-import { html } from 'htm/preact';
 import { render } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { shortDate } from './calendar.js';
@@ -9,9 +8,9 @@ import { index } from './data.js';
 /** @param {{day:number, approx:boolean, calendar:import('../lib/types.js').Calendar, compact?:boolean}} props */
 export function StoryDay({ day, approx, calendar, compact = false }) {
   const date = shortDate(day, calendar);
-  return html`<a class=${compact ? 'card-day' : 'adv-day'} href=${'/day/' + day}>
-    ${approx ? '~' : ''}Day ${day}${date && (compact ? ' · ' + date : html`<small class="day-date">${date}</small>`)}
-  </a>`;
+  return (<a class={compact ? 'card-day' : 'adv-day'} href={'/day/' + day}>
+    {approx ? '~' : ''}Day {day}{date && (compact ? ' · ' + date : <small class="day-date">{date}</small>)}
+  </a>);
 }
 
 /** Register before the first render, including a mount that fails halfway.
@@ -62,8 +61,8 @@ export function useAction() {
 /** @param {{name:string, magic:import('../lib/types.js').MagicSummary}} props */
 export function ColorChip({ name, magic }) {
   const key = name.toLowerCase();
-  return html`<a class="hue-link" href=${'/colors/' + encodeURIComponent(key)} data-color=${key}>
-    <span class="hue" style=${'--c:' + (magic.hexes[name] ?? '')}>${name}</span></a>`;
+  return (<a class="hue-link" href={'/colors/' + encodeURIComponent(key)} data-color={key}>
+    <span class="hue" style={'--c:' + (magic.hexes[name] ?? '')}>{name}</span></a>);
 }
 
 const ORDINALS = ['first', 'second', 'third'];
@@ -77,18 +76,18 @@ const ORDINALS = ['first', 'second', 'third'];
  */
 export function ColorButtons({ magic, id, title, held, initials }) {
   const atLimit = held.length >= magic.mostColors;
-  return html`<span class=${`color-set${initials ? ' is-compact' : ''}`} role="group" aria-label=${'Colors for ' + title}>${magic.colors.map((c) => {
+  return <><span class={`color-set${initials ? ' is-compact' : ''}`} role="group" aria-label={'Colors for ' + title}>{magic.colors.map((c) => {
     const place = held.indexOf(c.name);
     const on = place >= 0;
     const locked = !on && atLimit;
     const hint = locked ? `${title} already has three colors` : on ? `Remove ${c.name} (drunk ${ORDINALS[place] ?? place + 1})` : `Add ${c.name}, drunk ${ORDINALS[held.length] ?? 'next'}`;
-    return html`<button key=${c.name} type="button" class="color-toggle" data-set-color=${c.name} data-for=${id} aria-pressed=${String(on)}
-      aria-label=${on ? `${c.name}, drunk ${ORDINALS[place] ?? place + 1}` : c.name} title=${hint} style=${'--c:' + c.hex} disabled=${locked}><i></i>${initials
-        ? html`<span class="cast-initial">${initials.get(c.name) ?? c.name}</span><span class="cast-label">${c.name}</span>`
-        : c.name}${on && html`<b class="color-place" aria-hidden="true">${place + 1}</b>`}</button>`;
-  })}</span>${!initials && held.length > 1 && html`<span class="color-order"><span>Drinks them in this order:</span> ${held.map((c, i) => html`${i > 0 && html`<button
-    type="button" class="color-swap" data-swap-colors=${i} data-for=${id} data-order=${JSON.stringify(held)}
-    title=${`Swap ${held[i - 1]} and ${c}`} aria-label=${`Swap ${held[i - 1]} and ${c}`}>⇄</button>`}<${ColorChip} magic=${magic} name=${c} />`)}</span>`}`;
+    return (<button key={c.name} type="button" class="color-toggle" data-set-color={c.name} data-for={id} aria-pressed={on}
+      aria-label={on ? `${c.name}, drunk ${ORDINALS[place] ?? place + 1}` : c.name} title={hint} style={'--c:' + c.hex} disabled={locked}><i></i>{initials
+        ? <><span class="cast-initial">{initials.get(c.name) ?? c.name}</span><span class="cast-label">{c.name}</span></>
+        : c.name}{on && <b class="color-place" aria-hidden="true">{place + 1}</b>}</button>);
+  })}</span>{!initials && held.length > 1 && (<span class="color-order"><span>Drinks them in this order:</span> {held.map((c, i) => <>{i > 0 && (<button
+    type="button" class="color-swap" data-swap-colors={i} data-for={id} data-order={JSON.stringify(held)}
+    title={`Swap ${held[i - 1]} and ${c}`} aria-label={`Swap ${held[i - 1]} and ${c}`}>⇄</button>)}<ColorChip magic={magic} name={c} /></>)}</span>)}</>;
 }
 
 /** A page that is one Preact tree. `wire` gets the element it was drawn into.
@@ -105,7 +104,7 @@ export const preactView = (className, tree, wire) => ({
 });
 
 /** The heading most pages open with. @param {{ eyebrow?: string, title: string, meta?: import('preact').ComponentChildren, children?: import('preact').ComponentChildren }} props */
-export const PageHead = ({ eyebrow, title, meta, children }) => html`<header class="note-head">${eyebrow && html`<div class="eyebrow">${eyebrow}</div>`}<h1>${title}</h1>${meta && html`<div class="meta">${meta}</div>`}${children}</header>`;
+export const PageHead = ({ eyebrow, title, meta, children }) => <header class="note-head">{eyebrow && <div class="eyebrow">{eyebrow}</div>}<h1>{title}</h1>{meta && <div class="meta">{meta}</div>}{children}</header>;
 
 /** The way to the form for a new note, with what's already known filled in. Only where it can be saved.
  * @param {{ label: string, type?: string, colors?: string[], name?: string, folder?: string, from?: string, person?: string }} props
@@ -113,10 +112,10 @@ export const PageHead = ({ eyebrow, title, meta, children }) => html`<header cla
 export function NewLink({ label, person, colors, ...known }) {
   if (!index.canEdit) return null;
   const query = new URLSearchParams(Object.entries({ ...known, colors: colors?.join(','), for: person }).flatMap(([k, v]) => (v ? [[k, v]] : [])));
-  return html`<a class="new-link" href=${`/new?${query}`}><span aria-hidden="true">+ </span>${label}</a>`;
+  return <a class="new-link" href={`/new?${query}`}><span aria-hidden="true">+ </span>{label}</a>;
 }
 
 /** A section that stays open or closed as it was left.
  * @param {{ id: string, summary: import('preact').ComponentChildren, anchor?: string, undecided?: boolean, children?: import('preact').ComponentChildren }} props */
-export const Fold = ({ id, summary, anchor, undecided, children }) => html`<details class="fold" data-fold=${id} id=${anchor}
-  data-undecided=${undecided ? '' : null} open=${foldIsOpen(id)}><summary>${summary}</summary>${children}</details>`;
+export const Fold = ({ id, summary, anchor, undecided, children }) => (<details class="fold" data-fold={id} id={anchor}
+  data-undecided={undecided ? '' : null} open={foldIsOpen(id)}><summary>{summary}</summary>{children}</details>);
