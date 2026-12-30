@@ -1,7 +1,6 @@
 // Going through pairs one at a time: what the pair is beside what the walls say about it,
 // then a verdict. The verdict is stored at the end of the pair's own line in the note.
 import { h } from 'preact';
-import { html } from 'htm/preact';
 import { mountRoot, useAction } from './components.js';
 import { ReviewNote, UndoBar, focusResult } from './review-controls.js';
 import { $, setPage, pileUrl } from './shared.js';
@@ -54,7 +53,7 @@ function PairCard({ host, pair, details, statuses, moveOn, previous, empty, canE
     box.scrollIntoView({ block: 'center' });
     box.focus({ preventScroll: true });
   };
-  if (!pair) return html`${bar}<p class="message" tabindex="-1">${empty}</p>`;
+  if (!pair) return <>{bar}<p class="message" tabindex={-1}>{empty}</p></>;
 
   const { key, expected, source: { id } } = pair;
   const original = pair.statusNote?.raw ?? '';
@@ -79,21 +78,23 @@ function PairCard({ host, pair, details, statuses, moveOn, previous, empty, canE
       id, key, status: pair.status, note: original, expected: res.raw, message: `${pair.name} ${verdict.done}.`,
     } : null, res.kind === 'saved-stale');
   });
-  return html`${bar}
-    <article class="pick-card review-card" aria-busy=${String(busy)}>
-      ${canEdit && html`<button type="button" class="button-plain to-verdict" onClick=${toVerdict}>Go to the verdict ↓</button>`}
-      <div inert=${busy}>${details}</div>
-      ${canEdit ? html`
-        ${h(ReviewNote, { id: 'review-note', label: 'Note on this review', rows: 3, busy,
+  return <>{bar}
+    <article class="pick-card review-card" aria-busy={busy}>
+      {canEdit && <button type="button" class="button-plain to-verdict" onClick={toVerdict}>Go to the verdict ↓</button>}
+      <div inert={busy}>{details}</div>
+      {canEdit ? <>
+        {h(ReviewNote, { id: 'review-note', label: 'Note on this review', rows: 3, busy,
           placeholder: 'Optional. Saved with the pair, in its note.', original, find, edit, discard: () => find()?.discard() })}
         <div class="pick-actions">
-          ${statuses.filter(s => !(s.clearsNote && pair.status === s.key)).map(s => html`
-            <button type="button" key=${s.key} class=${s.primary ? 'button-solid' : 'button-plain'}
-              disabled=${busy} onClick=${() => decide(s)}>${s.action}</button>`)}
-          ${moveOn && html`<button type="button" class="button-plain pick-skip" data-next disabled=${busy}
-            onClick=${() => run(async () => advance(moveOn.key, false, null))}>Next pair</button>`}
-        </div>` : html`<p class="hub-sub">Reviewing only works on the computer running the wiki.</p>`}
-    </article>`;
+          {statuses.filter(s => !(s.clearsNote && pair.status === s.key)).map(s => (
+            <button type="button" key={s.key} class={s.primary ? 'button-solid' : 'button-plain'}
+              disabled={busy} onClick={() => decide(s)}>{s.action}</button>
+          ))}
+          {moveOn && (<button type="button" class="button-plain pick-skip" data-next disabled={busy}
+            onClick={() => run(async () => advance(moveOn.key, false, null))}>Next pair</button>)}
+        </div>
+      </> : <p class="hub-sub">Reviewing only works on the computer running the wiki.</p>}
+    </article></>;
 }
 
 /** @param {import('./navigation.js').Scope} scope @param {(pair: Pair) => import('preact').ComponentChildren} reviewCard
@@ -138,7 +139,7 @@ export function viewReview(scope, reviewCard) {
         undo = previous;
         scope.replace(pin && key ? here + (here.includes('?') ? '&' : '?') + 'pair=' + encodeURIComponent(key) : here);
         if (stale) {
-          render(html`<p class="message" role="alert">Saved. The pairs couldn’t refresh. <button type="button" data-retry>Try again</button></p>`);
+          render(<p class="message" role="alert">Saved. The pairs couldn’t refresh. <button type="button" data-retry>Try again</button></p>);
         } else draw();
         scope.redrawn();
         // Focus forces layout. Only the final card in a frame needs it.
@@ -156,7 +157,7 @@ export function viewReview(scope, reviewCard) {
 
       const draw = () => {
         if (!world.magic) {
-          render(html`<p tabindex="-1" class="message">No pairs available.</p>`);
+          render(<p tabindex={-1} class="message">No pairs available.</p>);
           return;
         }
         const { pairs } = world.magic;
@@ -167,19 +168,20 @@ export function viewReview(scope, reviewCard) {
         const at = pair ? pile.indexOf(pair) : -1;
         const next = pile.length ? pile[(at + 1) % pile.length] : null;
         const count = (/** @type {string} */ status) => pairs.filter(p => p.status === status).length;
-        render(html`
+        render(<>
           <header class="note-head"><h1>Review pairs</h1>
-            <div class="meta"><span>${count(finished.key)} of ${pairs.length} ${finished.label.toLowerCase()}</span>
+            <div class="meta"><span>{count(finished.key)} of {pairs.length} {finished.label.toLowerCase()}</span>
               <a href="/colors">See the grid</a><a href="/open">Open items</a></div>
           </header>
           <nav class="pick-from" aria-label="Which pairs">
-            ${piles.map(s => html`<a key=${s.key} href=${pileUrl(s)} aria-current=${s === current ? 'true' : undefined}>${s.label} <small>${count(s.key)}</small></a>`)}
+            {piles.map(s => <a key={s.key} href={pileUrl(s)} aria-current={s === current ? 'true' : undefined}>{s.label} <small>{count(s.key)}</small></a>)}
           </nav>
-          ${at >= 0 ? html`<p class="hub-sub">${at + 1} of ${pile.length} ${current.label.toLowerCase()}</p>`
-            : pair && html`<p class="hub-sub">Opened by name. It isn’t in the ${current.label.toLowerCase()} pile.</p>`}
-          ${h(PairCard, { key: ++serial, host, pair, statuses, details: pair && reviewCard(pair),
+          {at >= 0 ? <p class="hub-sub">{at + 1} of {pile.length} {current.label.toLowerCase()}</p>
+            : pair && <p class="hub-sub">Opened by name. It isn’t in the {current.label.toLowerCase()} pile.</p>}
+          {h(PairCard, { key: ++serial, host, pair, statuses, details: pair && reviewCard(pair),
             canEdit: world.canEdit, empty: current.empty ?? 'No pairs left.', previous: undo, advance,
-            moveOn: next && next !== pair ? next : null })}`);
+            moveOn: next && next !== pair ? next : null })}
+        </>);
       };
       draw();
     },
