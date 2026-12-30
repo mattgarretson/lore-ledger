@@ -1,6 +1,8 @@
 # Moving to JSX, with a build step
 
-**Planned · No change to what the wiki looks like or does**
+Archived in December 2026. All of it is done. How the build works now is in [DEVELOPMENT.md](../../DEVELOPMENT.md).
+
+**No change to what the wiki looks like or does**
 
 The pages are drawn with Preact and `htm`, which puts markup in template strings: `` html`<b>${name}</b>` ``. This moves them to JSX: `<b>{name}</b>`. Browsers can’t run JSX, so it needs a build step.
 
@@ -137,11 +139,11 @@ Leave the archived specs alone. They describe how things were.
 
 ## Finished when
 
-- [ ] `npm run test:all` passes with nothing skipped and no type checks turned off.
-- [ ] The Windows reference screenshots pass **without being updated**.
-- [ ] The rendered HTML of every page matches the version from before step 1, on the practice wiki, at desktop and phone width.
-- [ ] Both `.bat` files start from an old copy and from a fresh one.
-- [ ] `npm run benchmark:browser` shows no real slowdown against a run from before step 1.
+- [x] `npm run test:all` passes with nothing skipped and no type checks turned off.
+- [x] The Windows reference screenshots pass **without being updated**.
+- [x] The rendered HTML of every page matches the version from before step 1, on the practice wiki, at desktop and phone width.
+- [x] Both `.bat` files start from an old copy and from a fresh one.
+- [x] `npm run benchmark:browser` shows no real slowdown against a run from before step 1.
 
 ## If something goes wrong
 

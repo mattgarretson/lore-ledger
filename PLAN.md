@@ -21,11 +21,7 @@ What’s next for Lore Ledger, in order. Finished work is in [features/completed
 - [ ] **Fix the color letters in the README.** “Giving a character colors” says `R, O, Y, G, B, V`. The last one is P now.
 - [ ] **Remove the license.** Delete `LICENSE` and the License section at the end of the README. Check whether the GitHub repo is public. Copies people already have keep the MIT terms.
 
-### 2. Move the pages to JSX
-
-[Plan](features/JSX.md), rehearsed on a throwaway copy. It adds a build step that runs when the server starts, then converts 17 files one at a time. It goes before the features below because they change the same files.
-
-### 3. Drafts that survive a reload or crash
+### 2. Drafts that survive a reload or crash
 
 Today a reload warns first, then loses whatever wasn’t saved. A crash doesn’t warn at all. Start with the two places with the most typing: New note and the full source editor.
 
@@ -34,23 +30,23 @@ Today a reload warns first, then loses whatever wasn’t saved. A crash doesn’
 - [ ] Keep what the note looked like when the draft began, so a note changed since then still gets the usual conflict check.
 - [ ] Decide how long an abandoned draft is kept, and what happens with two tabs open.
 
-### 4. Character sketches
+### 3. Character sketches
 
 [Spec](features/ideas/SKETCHES.md), ready to build. A small scene says who’s in it and shows on their pages. One with exactly two people counts as something written between them.
 
-### 5. Relationship leads, then Write a connection
+### 4. Relationship leads, then Write a connection
 
 - [ ] [Relationship leads](features/ideas/RELATIONSHIP-LEADS.md) suggests who to write together next, and shows who connects them.
 - [ ] [Write a connection](features/ideas/RELATIONSHIP-NOTE.md) fills a gap in one line from Cast. See how much sketches already cover before building it.
 
-### 6. Question bank
+### 5. Question bank
 
 [Draft](features/ideas/QUESTION-BANK.md). One unanswered question at a time, with the answer saved in the vault.
 
 - **Decided:** a character question is answered once per character, so “What would this person never forgive?” has a separate answer for Mira and for Senn.
 - [ ] Update the draft for that before building. It changes how answers are stored, what the counts mean and how a session picks a question. It also needs a way to compare everyone’s answers to one question.
 
-### 7. Wall preview
+### 6. Wall preview
 
 [Draft](features/ideas/WALL-PREVIEW.md). See how the wiki will read a magic rule while still typing it.
 
