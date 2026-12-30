@@ -21,6 +21,7 @@ Small means one focused interface on existing data. Medium generally adds a proj
 | [Question bank](QUESTION-BANK.md) | Can I work through my own Markdown questions one at a time and keep the answers? | To decide | — |
 | [Ability readiness](ABILITY-READINESS.md) | Could Mira learn this today? Has she already? | Medium | — |
 | [Compare days](COMPARE-DAYS.md) | What changed between chapters, even when no one gained a step? | Medium | — |
+| [Character sketches](SKETCHES.md) | Can a small scene count as something written between two people? | Medium | — |
 | [Relationship leads](RELATIONSHIP-LEADS.md) | Who connects two people I haven’t written together? | Small | — |
 | [Write a connection](RELATIONSHIP-NOTE.md) | Can I fill a gap once and see it on both sheets? | Medium | — |
 | [Wall preview](WALL-PREVIEW.md) | Which pages will this new rule change? | Medium | — |
