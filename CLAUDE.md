@@ -28,11 +28,12 @@ npm run demo                               # practice wiki; demo:reset after Ctr
 ```
 
 - `--test-name-pattern` without a file hangs for minutes. Passing a directory fails.
-- `lib/app.js` lists `public/` once at startup: **restart the server after adding a file there**. Subfolders of `public/` aren't served.
+- `lib/app.js` lists `public/` once at startup: **restart the server after adding or renaming a file there**. Subfolders of `public/` aren't served. Changing a file only needs a reload.
 
 ## Stack
 
-- Node ≥24 ES modules. No build step, bundler, linter or formatter. Server: `markdown-it` (+ footnote, mark) and `yaml`. Browser: `preact` + `htm`, served from fixed `/vendor/` paths via the import map in `index.html`.
+- Node ≥24 ES modules. No bundler, linter or formatter. The one build step is `lib/client.js`: the server turns each `public/*.jsx` into JavaScript with `esbuild` when it starts, keeps it in memory, and builds a changed file again on the next request. Server: `markdown-it` (+ footnote, mark) and `yaml`. Browser: `preact` with JSX, served from fixed `/vendor/` paths via the import map in `index.html`.
+- A browser file with markup ends in `.jsx` and is served, and imported, as `.js`: `import { Fold } from './components.js'`. Use `class` and `for`, not `className`.
 - TypeScript checks JSDoc only (`noEmit`, `strict`) for server and every browser module. Shared shapes go in `lib/types.js`. No suppressions or relaxed strictness. Runtime checks at JSON boundaries.
 
 ## Architecture map

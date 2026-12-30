@@ -8,7 +8,7 @@ Read this alongside the per-operation comparison table in [DEVELOPMENT.md](DEVEL
 | --- | --- | --- |
 | A rendered view | DOM or Preact | Focus, confirm-delete button, dropdown, live preview, picker controls |
 | An editing session | A typed `DraftBook<Target, Fields>` per editor in its module | Initial fields, original target, current input, error, uncertainty and pending submission |
-| Navigation within this document | Retained book in `review.js` | One verdict note per source id and pair key |
+| Navigation within this document | Retained book in `review.jsx` | One verdict note per source id and pair key |
 | The displayed full source | `editor.js` | Original text and byte revision, writable textarea, competing version and live recheck |
 | The tab’s current read model | `data.js` | Paired index/world publication and note cache |
 | The vault | Server writers | Fresh comparisons, constraints, replacement, published history, Undo |
@@ -82,7 +82,7 @@ function submit(draft) {
 }
 ```
 
-Call `start` on Edit. On redraw look up the existing instance without creating one for each row. Bind input to `draft.update`, set the serial attribute, draw the error, and close on successful discard or retirement. A DOM example is `editPair` in `inline-edit.js`. For Preact follow `entry-form.js` for local rendering and cleanup, keeping its dated-entry request builder specific to those two panels. Add new files at the top level of `public/`, restart the server and run `npm run check`. The strict client config includes all top-level public JavaScript.
+Call `start` on Edit. On redraw look up the existing instance without creating one for each row. Bind input to `draft.update`, set the serial attribute, draw the error, and close on successful discard or retirement. A DOM example is `editPair` in `inline-edit.js`. For Preact follow `entry-form.jsx` for local rendering and cleanup, keeping its dated-entry request builder specific to those two panels. Add new files at the top level of `public/`, restart the server and run `npm run check`. A file with markup ends in `.jsx`, and other files still import it as `.js`, the address it’s served at. The strict client config includes both kinds.
 
 Test against a disposable wiki. Change unrelated prose and confirm a successful scoped edit. Change the original relationship and force a remount, then check the old request, 409, copyable draft, exact Markdown and unchanged history. Include a lost reply and read-only controls. See `test/drafts.test.js`, `test/client-save.test.js` and `browser/drafts.spec.js`.
 
@@ -112,7 +112,7 @@ The narrow breadcrumb uses the existing ancestor links in a native popover. The 
 
 ### Overview and lookup
 
-`pages.js` builds Overview from the published index and world. Search and Overview use `recentlyViewed()` and `recentlyEdited()` in `palette.js`. Resolve stored IDs against the live index before taking five. Only a successful note visit updates the history. Use the published excerpts without storing prose or requesting note bodies. Search removes viewed notes from its edited suggestions. Overview keeps the full edit order and moves recent edits to the lead when no visits resolve.
+`pages.jsx` builds Overview from the published index and world. Search and Overview use `recentlyViewed()` and `recentlyEdited()` in `palette.js`. Resolve stored IDs against the live index before taking five. Only a successful note visit updates the history. Use the published excerpts without storing prose or requesting note bodies. Search removes viewed notes from its edited suggestions. Overview keeps the full edit order and moves recent edits to the lead when no visits resolve.
 
 Overview uses one copy of each section at every width. At 1000 px and below, `wireHome` moves the issues link, Latest in the story and recent edits after the lead so Tab follows the visible order. Keep its breakpoint in sync with the stylesheet. It also observes property tables, exposes keyboard scrolling and a hint on overflow, and disconnects on unmount. Folder, tag and property pages use the existing browse read and share the same note rows. Keep the note ID for navigation and show the filename separately. Count base tables separately from Markdown notes.
 
@@ -134,7 +134,7 @@ A refused traversal between owned entries uses the inverse `history.go` delta an
 
 ### Implementing a page
 
-A page that draws something uses `preactView` from `components.js`. The lifecycle underneath is easiest to see in a plain entry like this in `pages()`. This example reuses the task endpoint. A simple static page can just return its existing factory from `load`.
+A page that draws something uses `preactView` from `components.jsx`. The lifecycle underneath is easiest to see in a plain entry like this in `pages()`. This example reuses the task endpoint. A simple static page can just return its existing factory from `load`.
 
 ```js
 {
@@ -193,9 +193,9 @@ See `test/lifecycle.test.js`, `browser/navigation.spec.js` and [BENCHMARKS.md](B
 
 ### World pages
 
-`cast.js` is one Preact root for the roster, matrix and passages. Passages arrive as server-rendered HTML and go into their own elements. `watchTables` in `shared.js` makes any wide table keyboard-scrollable only while it overflows; the Overview and notes use it too. On a day is one Preact root: its “On this day” box is derived from the magic model already loaded for that snapshot, indexed once per model, and keeps one height while the chart is dragged. Overview’s Latest in the story reads the same `eventsByDay`. The chart takes steps from the day view and colors from the snapshot’s magic model. Never label one day’s events with another day’s number.
+`cast.jsx` is one Preact root for the roster, matrix and passages. Passages arrive as server-rendered HTML and go into their own elements. `watchTables` in `shared.js` makes any wide table keyboard-scrollable only while it overflows; the Overview and notes use it too. On a day is one Preact root: its “On this day” box is derived from the magic model already loaded for that snapshot, indexed once per model, and keeps one height while the chart is dragged. Overview’s Latest in the story reads the same `eventsByDay`. The chart takes steps from the day view and colors from the snapshot’s magic model. Never label one day’s events with another day’s number.
 
-`colors.js` has one pair panel that the grid and the list both open, matched by `aria-controls`. Below 1240px it covers the page, so its siblings (and any stranded-draft box, which arrives after wiring) are set `inert`, and the panel says when such a box is waiting behind it.
+`colors.jsx` has one pair panel that the grid and the list both open, matched by `aria-controls`. Below 1240px it covers the page, so its siblings (and any stranded-draft box, which arrives after wiring) are set `inert`, and the panel says when such a box is waiting behind it.
 
 ## Component decisions after Phase 3C
 
@@ -203,33 +203,31 @@ Start with the smallest owner that can make the decision. The production boundar
 
 | Interface | Owner and reason |
 | --- | --- |
-| Character notes | `pages.js` builds prose and headings. Abilities and Advancement have separate empty hosts and separate books. Typing, validation and previews in one panel need no work in the other. Both see the world, calendar and, where needed, the note lookup captured at mount. Latest standing is a third root. The hosts follow the prose in reading order: standing, abilities, milestones. `AbilitiesPanel` draws the list in both reading and edit mode, so its heading has one home. `characterOutline` adds the page’s own headings to the note’s; their ids use an underscore, which a note heading can’t produce. The character rail is one disclosure that moves before or after the prose on narrow pages, without moving the prose. Edit mode is one flag in `edit-mode.js`, keyed to the note and the visit: the rest of the note page subscribes with `onEditingChange` and the panels with `useEditing`, so toggling redraws without reloading. **Done editing** discards only untouched milestone and ability drafts and refuses while any other draft for the note is open, listing each (named by `draft-labels.js`) with a jump to its `data-draft` host. Bullet tools sit behind a `.bullet-more` button built by `bulletMenu`. |
+| Character notes | `pages.jsx` builds prose and headings. Abilities and Advancement have separate empty hosts and separate books. Typing, validation and previews in one panel need no work in the other. Both see the world, calendar and, where needed, the note lookup captured at mount. Latest standing is a third root. The hosts follow the prose in reading order: standing, abilities, milestones. `AbilitiesPanel` draws the list in both reading and edit mode, so its heading has one home. `characterOutline` adds the page’s own headings to the note’s; their ids use an underscore, which a note heading can’t produce. The character rail is one disclosure that moves before or after the prose on narrow pages, without moving the prose. Edit mode is one flag in `edit-mode.js`, keyed to the note and the visit: the rest of the note page subscribes with `onEditingChange` and the panels with `useEditing`, so toggling redraws without reloading. **Done editing** discards only untouched milestone and ability drafts and refuses while any other draft for the note is open, listing each (named by `draft-labels.js`) with a jump to its `data-draft` host. Bullet tools sit behind a `.bullet-more` button built by `bulletMenu`. |
 | On a day | One root coordinates the picker, chart, table and cards. All refer to one returned day plus the matching magic and calendar. A mount-local interaction object lets the router see a drag or pending change without becoming a second owner of the day. |
 | Random item | One root. `pick` selects once per successful task read and counts sources in one pass. The visit's working card stays stable during publication. `TaskCard` changes only after a choice and a stamped list read. Skips and last selection are local to that picker. Reopen survives a redraw, ends on departure and compares the returned raw and scope. |
-| Review pairs | One root for pile navigation, progress, verdict and Undo. The current key, pin and Undo survive same-visit remounts and clear on departure. A retained draft belongs to source plus pair key. The details come from `combo.js`, made once per card so a redraw leaves their fields and rows to the delegated editors. |
+| Review pairs | One root for pile navigation, progress, verdict and Undo. The current key, pin and Undo survive same-visit remounts and clear on departure. A retained draft belongs to source plus pair key. The details come from `combo.jsx`, made once per card so a redraw leaves their fields and rows to the delegated editors. |
 | Colors overview | One root. The view choice and filters are component state, copied to a module record keyed by the visit, because the router removes the old page before the new one is made. `wirePairPanel` renders `PairPanel` into its own empty element for each opening and unmounts it on closing, since the editors change its elements. |
-| Color, pair and triple pages | One root, with shared pieces in `world-components.js`. Each bullet row is one piece of HTML, because the editors in `inline-edit.js` work on the row directly. Don’t re-render these rows in place. |
+| Color, pair and triple pages | One root, with shared pieces in `world-components.jsx`. Each bullet row is one piece of HTML, because the editors in `inline-edit.js` work on the row directly. Don’t re-render these rows in place. |
 | Decisions and inline bullets | Keep the actual links, tables and rendered Markdown nodes. A few listeners handle a scoped list operation. |
-| Archive, Overview, Open items and lists | One root each, through `preactView` in `components.js`. Rendered task and line HTML goes into its own elements. |
+| Archive, Overview, Open items and lists | One root each, through `preactView` in `components.jsx`. Rendered task and line HTML goes into its own elements. |
 | Note pages and missing notes | One root each, through `preactView`. The article is drawn once, so the rail, edit button and bullet editors can work its elements directly. The character panels mount their own roots into its empty hosts. |
 | Full source, palette, sidebar and previews | Purpose-specific document or page controllers. Source keeps the actual textarea and its own competing versions. Search and preview each own transient reads. Document listeners install once. |
 
 The old review pages wrote `main.innerHTML`, recreated listeners and independently synchronized disabled buttons, draft serials and error boxes. Character helpers coupled submission lifetime to dated records. Now the shared layer is small.
 
-- `components.js` exports `mountRoot`, `useAction` and `ColorChip`. `mountRoot` registers unmount first, then returns a synchronous render function. A failed first mount therefore participates in router unwinding. Use one host per independent replacement boundary. Only render into a host the view owns. Never assign ancestor HTML before unmounting its roots.
+- `components.jsx` exports `mountRoot`, `useAction` and `ColorChip`. `mountRoot` registers unmount first, then returns a synchronous render function. A failed first mount therefore participates in router unwinding. Use one host per independent replacement boundary. Only render into a host the view owns. Never assign ancestor HTML before unmounting its roots.
 - `useAction()` gives `busy`, `run` and `current`. The ref lock is immediate, including two clicks before a render. The visible busy state spans the caller’s entire action. The hook can return focus to the initiating control on failure. Use `run(async current => { ... })` and check `current()` before any UI continuation. A card can be replaced while its **page** is still current. The hook owns neither the tab write lock nor draft settlement. Use separate hook instances for independent controls.
-- `review-controls.js` has `ReviewNote`, `UndoBar` and `focusResult`. The parent supplies the original string, lookup, edit callback and optional explicit discard. Native typing writes through synchronously. Serial or message transitions invalidate the field, other keystrokes need no render. A later render reads the draft again. A cleared ref rejects events from an old node. The bar displays the supplied action and leaves its request to the parent.
-- `entry-form.js` keeps `useEntryPanel`, `useEntryForm` and `EntryFeedback` specific to dated entries. Shared behavior includes matching one slot, local focus, Escape, error association and building the original entry comparison. Ability selection, aliases, availability, milestone grammar and attachment checks stay with their respective editors and writers.
+- `review-controls.jsx` has `ReviewNote`, `UndoBar` and `focusResult`. The parent supplies the original string, lookup, edit callback and optional explicit discard. Native typing writes through synchronously. Serial or message transitions invalidate the field, other keystrokes need no render. A later render reads the draft again. A cleared ref rejects events from an old node. The bar displays the supplied action and leaves its request to the parent.
+- `entry-form.jsx` keeps `useEntryPanel`, `useEntryForm` and `EntryFeedback` specific to dated entries. Shared behavior includes matching one slot, local focus, Escape, error association and building the original entry comparison. Ability selection, aliases, availability, milestone grammar and attachment checks stay with their respective editors and writers.
 
 Pass prepared values down and callbacks up. Keep stateful children keyed by logical record, or by editing serial to deliberately start a new interaction. A task can immediately come round again, so each new card uses a fresh key even for the same record. A line index is suitable only within an immutable list that remounts on change. Never use it to recover user work. A local render with unchanged type and key preserves hooks. A fresh root resets every hook, regardless of key. Compute derived values during render. Cache only repeated work with clear dependencies, such as the chosen link preview across note typing. Keep side effects in events or effects. Avoid contexts for a couple of explicit props.
 
 ### Worked example 1 · Add a read-only interactive panel
 
-Follow `viewNote` in `pages.js`. Include an empty `<div data-roster></div>` in the page template. The complete panel below takes a prepared cast, keeps a local toggle and uses the shared link conventions.
+Follow `viewNote` in `pages.jsx`. Include an empty `<div data-roster></div>` in the page template. The complete panel below takes a prepared cast, keeps a local toggle and uses the shared link conventions.
 
 ```js
-import { h } from 'preact';
-import { html } from 'htm/preact';
 import { useState } from 'preact/hooks';
 import { mountRoot } from './components.js';
 import { noteUrl } from './shared.js';
@@ -237,14 +235,17 @@ import { noteUrl } from './shared.js';
 /** @param {{people:import('../lib/types.js').CastMember[]}} props */
 function Roster({ people }) {
   const [all, expand] = useState(false);
-  if (!people.length) return html`<p>No characters yet.</p>`;
-  return html`<section>
-    <h2>Characters</h2>
-    ${people.length > 5 && html`<button type="button" aria-expanded=${String(all)}
-      onClick=${() => expand(!all)}>${all ? 'Show fewer' : 'Show all'}</button>`}
-    <ul>${(all ? people : people.slice(0, 5)).map(p => html`
-      <li key=${p.id}><a href=${noteUrl(p.id)} data-note=${p.id}>${p.title}</a></li>`)}</ul>
-  </section>`;
+  if (!people.length) return <p>No characters yet.</p>;
+  return (
+    <section>
+      <h2>Characters</h2>
+      {people.length > 5 && <button type="button" aria-expanded={all}
+        onClick={() => expand(!all)}>{all ? 'Show fewer' : 'Show all'}</button>}
+      <ul>{(all ? people : people.slice(0, 5)).map(p => (
+        <li key={p.id}><a href={noteUrl(p.id)} data-note={p.id}>{p.title}</a></li>
+      ))}</ul>
+    </section>
+  );
 }
 
 /** @param {HTMLElement} root @param {import('./navigation.js').Scope} scope
@@ -253,7 +254,7 @@ function wireRoster(root, scope, snapshot) {
   const host = root.querySelector('[data-roster]');
   if (!host) throw Error('Missing roster host');
   const show = mountRoot(scope, host);
-  show(h(Roster, { people: snapshot.cast.people }));
+  show(<Roster people={snapshot.cast.people} />);
 }
 ```
 
@@ -292,9 +293,9 @@ The chart disconnects its ResizeObserver and uses pointer capture with up, cance
 
 1. Keep private fields, targets and issues in the tab. Reuse `save` and check both its result and the draft. `redraw:false` makes the caller responsible for what remains visible. After a confirmed verdict and failed publication retire the card and offer a read. After a task choice, re-read the list with `readTasks(scope.signal)`. A failed next read cannot reactivate a completed task.
 2. Use `canReplace(host, false)` before a verdict or Undo and `canReplace(host)` before replacing details. Guarded inline edits block replacement. Retained notes can move offscreen. `scope.redrawn()` consumes deferred work only after reconciling the whole local view. It runs recovery against the new DOM. Never call it for a keystroke, spinner or partial panel change.
-3. Keep delegated selectors out of Preact actions. Preact handles the verdict, task commands and Undo. Server-rendered task HTML and note Markdown use explicit opaque containers. A review card’s details are made once per keyed card, so busy or field updates leave the existing inline editor intact. Never interpolate raw note text into those HTML sinks. Use HTM text, `esc`, DOM text or field values. Authoritative access and validation stay on the server.
+3. Keep delegated selectors out of Preact actions. Preact handles the verdict, task commands and Undo. Server-rendered task HTML and note Markdown use explicit opaque containers. A review card’s details are made once per keyed card, so busy or field updates leave the existing inline editor intact. Never interpolate raw note text into those HTML sinks. Use JSX text, `esc`, DOM text or field values. Authoritative access and validation stay on the server.
 4. Use native controls, labels, enabled states and named alerts. Escape must respect composition and nested editors. Focus new work only on deliberate transitions. Pair heading focus is scheduled once per frame, cancelled on unmount and yielded to a new focus target. Review fields never submit a verdict on Enter. Check empty, refusal, uncertain, saved-with-warning and reader states.
-5. All top-level client modules are checked. Keep the flat startup allowlist and restart the server for new files. Share server projections in `lib/types.js`, including note pages, history and structured wall readings. A JSDoc type checks the implementation. HTM expressions do not check every attribute, child, event or required prop at the call site. Prefer `h(Component, props)` at important boundaries. Narrow event targets, validate incoming JSON and run real browser interactions. YAML properties remain open-ended. Neither strict checking nor the browser suite certifies accessibility.
+5. All top-level client modules are checked. Keep the flat startup allowlist and restart the server for new files. Share server projections in `lib/types.js`, including note pages, history and structured wall readings. A JSDoc type checks the implementation. JSX checks the props of every component where it’s used, and the attributes and events Preact’s types know. It doesn’t check `data-` attributes or what’s inside `dangerouslySetInnerHTML`. Narrow event targets, validate incoming JSON and run real browser interactions. YAML properties remain open-ended. Neither strict checking nor the browser suite certifies accessibility.
 6. Use `npm run test:browser -- components drafts navigation reviews` and `npm run test:all`. See [measurements](BENCHMARKS.md) for the card and typing probes. Check forced layout, extra GETs, retained listeners and the exact snapshot before proposing a new cache or store.
 
 Save feedback: a form shows its own result through `draft.issue`, which says “Not saved” first whenever nothing was written. A control without a form calls `showFailure`. `save()` clears the previous message before sending, so an old “Saved” never covers a newer refusal.

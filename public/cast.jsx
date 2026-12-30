@@ -156,8 +156,8 @@ function Cast() {
 /* ---------- what a character's page adds ---------- */
 /** @param {{ note: import('../lib/types.js').NotePage }} props */
 export const CharacterPanels = ({ note }) => <>
-  {/* Their latest standing sits just above these (public/status-card.js). These are filled in by
-       the page once it's showing: see public/abilities.js and public/advancement.js. */}
+  {/* Their latest standing sits just above these (public/status-card.jsx). These are filled in by
+       the page once it's showing: see public/abilities.jsx and public/advancement.jsx. */}
   {world.magic && <><div data-abilities={note.id}></div><div data-advancement={note.id}></div></>}
   {(note.relationships?.length > 0 || note.themes?.length > 0) && (<section class="refs refs-quiet"><h2 class="refs-head" id="their_relationships">Relationships <span>{note.relationships.length}</span></h2>
     <p class="refs-note">Gathered from every note that writes about these two together.</p>

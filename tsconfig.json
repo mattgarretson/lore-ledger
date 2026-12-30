@@ -1,5 +1,5 @@
 {
-  // Type checking only. Nothing is built: the code runs exactly as written.
+  // Type checking only. The server runs exactly as written, and lib/client.js builds the .jsx files.
   "compilerOptions": {
     "allowJs": true,
     "paths": { "/data.js": ["./public/data.js"] },

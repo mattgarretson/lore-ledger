@@ -26,7 +26,7 @@ These examples use different ability notes. Each check covers one ability. A lin
 1. Add a pure server helper taking a magic person, a validated ability, a day and the color names. Call `stateOn` in `lib/ladder.js` and `whyNot` in `lib/abilities.js`. Match recorded entries by ability ID. Use the reason returned by the rule. Separately flag colors absent from the plan. A planned color confers no power.
 2. Find the earliest eligible end of day by checking distinct milestone days in ascending order. Include Day 0, preserve same-day order, and label approximate evidence. Never interpolate a date from percentages. If no written day works, omit the date. A later eligible day can be a useful hint in the blocked group.
 3. Preserve a separate **Check the notes** group for a duplicate or impossible acquisition. Check a dated acquisition against its own day, even if eligible now. Surface other existing character warnings as context. Invalid ability properties disable this calculation with a link to the source. `whyNot` alone can return null for empty colors, so carry through `readAbility` diagnostics. No magic or no people means no panel.
-4. Expose only this ability’s result via `/api/readiness?id=…&day=…` in `lib/app.js`. Keep the calculation reusable for [scene checks](SCENE-CHECKS.md). Mount from the ability branch in `public/pages.js`, cancel superseded reads and label retained results with their actual day on failure.
+4. Expose only this ability’s result via `/api/readiness?id=…&day=…` in `lib/app.js`. Keep the calculation reusable for [scene checks](SCENE-CHECKS.md). Mount from the ability branch in `public/pages.jsx`, cancel superseded reads and label retained results with their actual day on failure.
 
 ## Acceptance
 

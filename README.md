@@ -536,15 +536,15 @@ Install development packages with `npm ci` and install the test browser once wit
 
 No running server is needed. See [developer procedures](DEVELOPMENT.md) for individual tests and failure traces and [performance measurements](BENCHMARKS.md) for dataset sizes, seeds and results.
 
-The checks use the shapes written down in `lib/types.js`, including what a note, pair or character looks like as it passes from the server to the pages. Nothing gets built. The checks cover the server, the development tools and all browser JavaScript in `public/`. The browser benchmark also exercises task skips, pair switching and review typing.
+The checks use the shapes written down in `lib/types.js`, including what a note, pair or character looks like as it passes from the server to the pages. The check itself builds nothing. The checks cover the server, the development tools and all browser JavaScript in `public/`. The browser benchmark also exercises task skips, pair switching and review typing.
 
 Where things go when you add them:
 
 - **A way of changing a note** needs an entry in `lib/actions.js` and a function in `lib/edits.js` that uses `vault.editFile()`. Follow the editing checklist in `DEVELOPMENT.md` and use a disposable vault for tests.
 - **Something a page reads:** one entry in `READS` in `lib/app.js`, usually with its shape in `lib/views.js`.
 - **A page** starts with an entry in `pages()` in `public/app.js`. That entry also defines its sidebar link and highlight. See [the frontend guide](FRONTEND.md) for loading, drawing and cleaning up a page. New browser modules go directly in `public/`. Restart the server to pick up new files.
-- **Interactive panels** use Preact and HTM where they help. See the character panels, On a day, Random item and Review pairs. The wiki serves both libraries locally through the import map in `public/index.html`. There’s no build step. Restart a running server after adding browser modules.
-- **A piece of a magic page:** `public/world-parts.js` holds what several pages draw with. The pages themselves are in `colors.js`, `combo.js`, `cast.js` and `decisions.js`.
+- **Interactive panels** use Preact, with their markup written as JSX in `.jsx` files. See the character panels, On a day, Random item and Review pairs. The wiki serves Preact locally through the import map in `public/index.html`. Browsers can’t read JSX, so the wiki turns those files into JavaScript when it starts, and again when one changes. There’s nothing to run yourself: save the file and reload. If there’s a mistake in one, the wiki’s window says which file and line. Restart a running server after adding or renaming browser modules.
+- **A piece of a magic page:** `public/world-parts.js` holds what several pages draw with. The pages themselves are in `colors.jsx`, `combo.jsx`, `cast.jsx` and `decisions.jsx`.
 - **A review status for pairs:** one line in `PAIR_STATUSES` in `lib/noteshape.js`. The review page, Open items and the grid's legend all read from it.
 - **A new shape in the notes:** `lib/noteshape.js` is the only place that knows how notes are laid out. Reading and changing both use it, so anything hidden from one is hidden from the other.
 - **A new or changed shape of data:** describe it in `lib/types.js` first. Then `npm run check` lists every place that has to change with it.

@@ -41,7 +41,7 @@ Under one delivery offer **Try another arrival day**. Recalculate a single alter
 
 ## Build and verify
 
-Put the section reader in `lib/noteshape.js`. Keep the calculation in a new module, `lib/supplies.js`, separate from parsing. Jump between event days using constant-rate spans. Bound arithmetic and avoid a loop proportional to the day number. Expose this note’s event data or result through a scoped read. Use `public/pages.js` for the entry point. Restrict trials to the indexed deliveries for that note.
+Put the section reader in `lib/noteshape.js`. Keep the calculation in a new module, `lib/supplies.js`, separate from parsing. Jump between event days using constant-rate spans. Bound arithmetic and avoid a loop proportional to the day number. Expose this note’s event data or result through a scoped read. Use `public/pages.jsx` for the entry point. Restrict trials to the indexed deliveries for that note.
 
 - [ ] Node verifies Days 94–96, zero rate, rate changes, two deliveries, bad dates, an early trial, a large gap and independent resources. Compare small random examples against a simple daily loop in tests.
 - [ ] Chromium covers a delayed delivery, reader mode, changing cutoff, live correction and a vault without calendar or powers. Verify unchanged bytes and history.

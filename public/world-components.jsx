@@ -1,5 +1,5 @@
 // Preact versions of the pieces the color and combo pages draw with. world-parts.js still has
-// string versions of some of them for the pages that haven't moved yet.
+// string versions of some of them, for rows and passages that go in as one piece of HTML.
 import { ColorChip } from './components.js';
 import { abilityNeeds, byTheme, hex, source } from './world-parts.js';
 import { noteUrl } from './shared.js';

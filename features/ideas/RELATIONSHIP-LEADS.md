@@ -19,7 +19,7 @@ Open **Find a connection** in Cast’s Relationships area or from the unwritten 
 
 Use `world.cast` in `public/data.js` and the shapes returned by `lib/cast.js`. Build an undirected adjacency map keyed by ID once per accepted model. Intersect the selected person’s neighbors with each gap partner’s neighbors. Exclude self, direct ties and duplicates. No new API, note format, graph library, magic dependency or scoring for shared properties.
 
-Add a route in `public/app.js` with Cast highlighted. Reuse `public/cast.js` source rendering. Render evidence only for expanded rows. On a live update recompute from the new model. If a visible gap closed, announce that the relationship is now written and link to its sources. If the focus note disappeared, keep the picker and clear the results.
+Add a route in `public/app.js` with Cast highlighted. Reuse `public/cast.jsx` source rendering. Render evidence only for expanded rows. On a live update recompute from the new model. If a visible gap closed, announce that the relationship is now written and link to its sources. If the focus note disappeared, keep the picker and clear the results.
 
 ## Acceptance
 

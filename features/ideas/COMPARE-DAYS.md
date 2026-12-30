@@ -29,7 +29,7 @@ Show two labeled day inputs with dates and periods where available. Accept whole
 
 ## Build and verify
 
-Create a single `/api/compare-days?from=…&to=…` projection using `dayView` in `lib/views.js` twice on one model. Compare by character and ability IDs, color name and canonical combo key. Use the open-left interval `from < event day <= to`. Keep the underlying events distinct from state changes. A newly usable undated ability says **Available · learning day unknown**. A recorded but blocked entry stays labeled **Recorded** as in `public/day.js`. Share its event formatting and anchor conventions. Carry problem links and approximation marks. Avoid a read for each intervening day.
+Create a single `/api/compare-days?from=…&to=…` projection using `dayView` in `lib/views.js` twice on one model. Compare by character and ability IDs, color name and canonical combo key. Use the open-left interval `from < event day <= to`. Keep the underlying events distinct from state changes. A newly usable undated ability says **Available · learning day unknown**. A recorded but blocked entry stays labeled **Recorded** as in `public/day.jsx`. Share its event formatting and anchor conventions. Carry problem links and approximation marks. Avoid a read for each intervening day.
 
 - [ ] Node verifies 174 → 180 above, Ada’s pruning over 103 → 124, and Day 12 → 12 with no events. Day 11 → 12 includes both Mira lines in order.
 - [ ] Teo’s Green level is 0% on both Day 174 and Day 180. Only the `exact` flag changes from true to false. He stays out of this recap even with estimates enabled. Comparing whole serialized snapshots would incorrectly include him.
