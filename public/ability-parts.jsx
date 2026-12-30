@@ -2,7 +2,6 @@
 // Limitations), how far along someone is with it, and the forms that add to either.
 import { h } from 'preact';
 import { useState } from 'preact/hooks';
-import { html } from 'htm/preact';
 import { save } from './data.js';
 import { DraftBook } from './drafts.js';
 import { EntryFeedback, EntryHead, useEntryForm } from './entry-form.js';
@@ -32,13 +31,13 @@ export function GrowthNow({ growth, level, since }) {
   if (!showSkill && !own && !colors.length) return null;
   /** @param {Growth} g */
   const cando = (g) => g.stage?.html
-    ? html`<span dangerouslySetInnerHTML=${{ __html: g.stage.html }}></span>`
-    : html`<span class="growth-none">${g.level === null ? (g.color ? `${g.color} isn’t drunk yet.` : 'No skill written yet.') : 'Nothing written for this level yet.'}</span>`;
-  return html`<dl class="ability-growth" aria-label="How far along">
-    ${showSkill && html`<div><dt>Skill</dt><dd>~${level}%${since === null ? '' : html`, as of Day ${since}`}</dd></div>`}
-    ${own && html`<div><dt>Can do now</dt><dd>${cando(own)}</dd></div>`}
-    ${colors.map((g) => html`<div key=${g.color}><dt>With ${g.color}${g.level === null ? '' : ` at ~${g.level}%`}</dt><dd>${cando(g)}</dd></div>`)}
-  </dl>`;
+    ? <span dangerouslySetInnerHTML={{ __html: g.stage.html }}></span>
+    : <span class="growth-none">{g.level === null ? (g.color ? `${g.color} isn’t drunk yet.` : 'No skill written yet.') : 'Nothing written for this level yet.'}</span>;
+  return (<dl class="ability-growth" aria-label="How far along">
+    {showSkill && <div><dt>Skill</dt><dd>~{level}%{since === null ? '' : <>, as of Day {since}</>}</dd></div>}
+    {own && <div><dt>Can do now</dt><dd>{cando(own)}</dd></div>}
+    {colors.map((g) => <div key={g.color}><dt>With {g.color}{g.level === null ? '' : ` at ~${g.level}%`}</dt><dd>{cando(g)}</dd></div>)}
+  </dl>);
 }
 
 /**
@@ -48,24 +47,24 @@ export function GrowthNow({ growth, level, since }) {
 export function HowLearned({ how, day }) {
   if (!how) return null;
   const who = how.who && (how.who.id
-    ? html`<a href=${noteUrl(how.who.id)} data-note=${how.who.id}>${how.who.name}</a>`
-    : html`<a class="wanted" href=${noteUrl(how.who.target)}>${how.who.name}</a>`);
-  const way = how.way === 'taught' ? html`Taught${who ? html` by ${who}` : ''}.`
+    ? <a href={noteUrl(how.who.id)} data-note={how.who.id}>{how.who.name}</a>
+    : <a class="wanted" href={noteUrl(how.who.target)}>{how.who.name}</a>);
+  const way = how.way === 'taught' ? <>Taught{who ? <> by {who}</> : ''}.</>
     : how.way === 'alone' ? 'Worked it out alone.'
-    : how.way === 'heard' ? html`Worked it out after hearing of ${who || 'someone'} using it.` : '';
+    : how.way === 'heard' ? <>Worked it out after hearing of {who || 'someone'} using it.</> : '';
   const days = how.firstTried !== null && day !== null && day > how.firstTried ? day - how.firstTried : null;
   const tried = how.firstTried === null ? '' : `First tried ${how.approx ? '~' : ''}Day ${how.firstTried}${days ? `, ${days} ${days === 1 ? 'day' : 'days'} before it worked` : ''}.`;
-  return html`<p class="ability-how"><span class="own-label">Learned:</span> ${way} ${tried} ${how.html && html`<span dangerouslySetInnerHTML=${{ __html: how.html }}></span>`}</p>
-    ${how.notesHtml && html`<div class="progress-notes" dangerouslySetInnerHTML=${{ __html: how.notesHtml }}></div>`}`;
+  return <><p class="ability-how"><span class="own-label">Learned:</span> {way} {tried} {how.html && <span dangerouslySetInnerHTML={{ __html: how.html }}></span>}</p>
+    {how.notesHtml && <div class="progress-notes" dangerouslySetInnerHTML={{ __html: how.notesHtml }}></div>}</>;
 }
 
 /** What an ability does, in short, for lists that don't show its whole note. @param {{ ability: Ability }} props */
 export const AbilitySummary = ({ ability }) => ability.summary
-  ? html`<span class="ability-summary" dangerouslySetInnerHTML=${{ __html: ability.summary }}></span>` : null;
+  ? <span class="ability-summary" dangerouslySetInnerHTML={{ __html: ability.summary }}></span> : null;
 
 /** Their level in its colors when they learned it. @param {{ learned: import('../lib/types.js').LearnedAt[] }} props */
 export function LearnedAt({ learned }) {
-  return learned.length ? html`<p class="ability-learned">Learned at ${learnedWords(learned)}</p>` : null;
+  return learned.length ? <p class="ability-learned">Learned at {learnedWords(learned)}</p> : null;
 }
 
 /**
@@ -76,18 +75,19 @@ export function LearnedAt({ learned }) {
  */
 export function ProgressList({ progress, calendar, row }) {
   if (!progress.length) return null;
-  return html`<ol class="ability-progress" aria-label="How it came along">${progress.map((p) => {
+  return (<ol class="ability-progress" aria-label="How it came along">{progress.map((p) => {
     const own = row?.(p);
-    return html`<li key=${p.line}>${own?.form || html`
+    return (<li key={p.line}>{own?.form || <>
       <span class="progress-line">
-        <a class="card-day" href=${'/day/' + p.day} title=${shortDate(p.day, calendar) || undefined}>${p.approx ? '~' : ''}Day ${p.day}</a>
-        ${p.level !== null && html`<span class="growth-level">skill ${p.softCap ? 'at soft cap' : `~${p.level}%`}</span>`}
-        ${p.html && html`<span dangerouslySetInnerHTML=${{ __html: p.html }}></span>`}
-        ${own?.tools}
+        <a class="card-day" href={'/day/' + p.day} title={shortDate(p.day, calendar) || undefined}>{p.approx ? '~' : ''}Day {p.day}</a>
+        {p.level !== null && <span class="growth-level">skill {p.softCap ? 'at soft cap' : `~${p.level}%`}</span>}
+        {p.html && <span dangerouslySetInnerHTML={{ __html: p.html }}></span>}
+        {own?.tools}
       </span>
-      ${p.notesHtml && html`<div class="progress-notes" dangerouslySetInnerHTML=${{ __html: p.notesHtml }}></div>`}`}
-    </li>`;
-  })}</ol>`;
+      {p.notesHtml && <div class="progress-notes" dangerouslySetInnerHTML={{ __html: p.notesHtml }}></div>}
+    </>}
+    </li>);
+  })}</ol>);
 }
 
 /* ---------- adding to an ability's own note ---------- */
@@ -140,37 +140,39 @@ function PartForm({ ability, session, onDone }) {
     });
   };
   const title = { Effects: 'New effect', Growth: 'New growth stage', Limitations: 'New limitation' }[draft.part];
-  return html`
-    <form aria-label=${title} class="adv-form part-form" data-draft=${session.serial} inert=${busy} aria-busy=${String(busy)}
-      aria-describedby=${session.issue ? 'issue-' + session.serial : undefined} onSubmit=${send} onKeyDown=${onKeyDown}>
-      <${EntryHead} title=${title} session=${session} />
-      ${draft.part === 'Effects' && html`<div class="adv-row">
-        <label for=${field('kind')}>Kind</label>
-        <input id=${field('kind')} type="text" list=${field('kinds')} value=${draft.kind} placeholder="Sight, sound, smell…" onInput=${(/** @type {Event} */ e) => set({ kind: valueOf(e) })} />
-        <datalist id=${field('kinds')}>${KINDS.map((k) => html`<option key=${k} value=${k}></option>`)}</datalist>
-      </div>`}
-      ${draft.part === 'Growth' && html`
-        <p class="hub-sub">${FOLLOWS_WORDS}</p>
+  return (
+    <form aria-label={title} class="adv-form part-form" data-draft={session.serial} inert={busy} aria-busy={busy}
+      aria-describedby={session.issue ? 'issue-' + session.serial : undefined} onSubmit={send} onKeyDown={onKeyDown}>
+      <EntryHead title={title} session={session} />
+      {draft.part === 'Effects' && (<div class="adv-row">
+        <label for={field('kind')}>Kind</label>
+        <input id={field('kind')} type="text" list={field('kinds')} value={draft.kind} placeholder="Sight, sound, smell…" onInput={(/** @type {Event} */ e) => set({ kind: valueOf(e) })} />
+        <datalist id={field('kinds')}>{KINDS.map((k) => <option key={k} value={k}></option>)}</datalist>
+      </div>)}
+      {draft.part === 'Growth' && <>
+        <p class="hub-sub">{FOLLOWS_WORDS}</p>
         <div class="adv-row">
-          <label for=${field('stage')}>Stage</label>
-          <select id=${field('stage')} value=${draft.stage} onChange=${(/** @type {Event} */ e) => set({ stage: /** @type {GrowthStep} */ (valueOf(e)) })}>
-            ${STAGES.map(([value, label]) => html`<option key=${value} value=${value}>${label}</option>`)}
+          <label for={field('stage')}>Stage</label>
+          <select id={field('stage')} value={draft.stage} onChange={(/** @type {Event} */ e) => set({ stage: /** @type {GrowthStep} */ (valueOf(e)) })}>
+            {STAGES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
-          ${draft.stage === 'around' && html`<label>Level <input type="number" min="1" max="99" step="1" inputmode="numeric" class="percent-input" value=${draft.percent} onInput=${(/** @type {Event} */ e) => set({ percent: valueOf(e) })} />%</label>`}
-          <label>Follows <select value=${draft.color} onChange=${(/** @type {Event} */ e) => set({ color: valueOf(e) })}>
+          {draft.stage === 'around' && <label>Level <input type="number" min="1" max="99" step="1" inputmode="numeric" class="percent-input" value={draft.percent} onInput={(/** @type {Event} */ e) => set({ percent: valueOf(e) })} />%</label>}
+          <label>Follows <select value={draft.color} onChange={(/** @type {Event} */ e) => set({ color: valueOf(e) })}>
             <option value="">Their skill with it</option>
-            ${ability.colors.map((c) => html`<option key=${c} value=${c}>Their ${c} level</option>`)}
+            {ability.colors.map((c) => <option key={c} value={c}>Their {c} level</option>)}
           </select></label>
-        </div>`}
-      <label class="adv-note">${draft.part === 'Effects' ? 'What is it like?' : draft.part === 'Growth' ? 'What can it do by then?' : 'What can’t it do, or what does it cost?'}
-        <input type="text" value=${draft.text} onInput=${(/** @type {Event} */ e) => set({ text: valueOf(e) })} /></label>
-      ${h(EntryFeedback, { session, title: 'Not saved.' })}
-      ${!ok && html`<p class="adv-preview">${draft.part === 'Effects' && !draft.kind.trim() ? 'Say what kind of effect it is.' : draft.part === 'Growth' && draft.stage === 'around' && !draft.percent ? 'Give the stage a level.' : 'Write what it says.'}</p>`}
+        </div>
+      </>}
+      <label class="adv-note">{draft.part === 'Effects' ? 'What is it like?' : draft.part === 'Growth' ? 'What can it do by then?' : 'What can’t it do, or what does it cost?'}
+        <input type="text" value={draft.text} onInput={(/** @type {Event} */ e) => set({ text: valueOf(e) })} /></label>
+      {h(EntryFeedback, { session, title: 'Not saved.' })}
+      {!ok && <p class="adv-preview">{draft.part === 'Effects' && !draft.kind.trim() ? 'Say what kind of effect it is.' : draft.part === 'Growth' && draft.stage === 'around' && !draft.percent ? 'Give the stage a level.' : 'Write what it says.'}</p>}
       <div class="adv-row">
-        <button type="submit" class="decide-save" disabled=${!ok || busy}>${session.pending ? 'Saving…' : 'Add it'}</button>
-        <button type="button" class="button-plain" onClick=${close}>Cancel</button>
+        <button type="submit" class="decide-save" disabled={!ok || busy}>{session.pending ? 'Saving…' : 'Add it'}</button>
+        <button type="button" class="button-plain" onClick={close}>Cancel</button>
       </div>
-    </form>`;
+    </form>
+  );
 }
 
 /**
@@ -185,16 +187,16 @@ export function AbilityPartsPanel({ ability, has }) {
   const session = held?.open ? held : undefined;
   /** @param {AbilityPart} part */
   const start = (part) => setSession(partForms.find(ability.id) ?? partForms.create(ability.id, null, { part, kind: '', text: '', stage: 'first', percent: '', color: '' }));
-  return html`<section class="ability-parts" aria-label="Add to this ability">
-    ${session
+  return (<section class="ability-parts" aria-label="Add to this ability">
+    {session
       ? h(PartForm, { key: session.serial, ability, session, onDone: () => setSession(undefined) })
-      : html`<div class="ability-part-adds">
-        ${!has.includes('Effects') && html`<button type="button" class="bullet-add" onClick=${() => start('Effects')}>+ Add an effect</button>`}
-        <button type="button" class="bullet-add" onClick=${() => start('Growth')}>+ Add a growth stage</button>
-        ${!has.includes('Limitations') && html`<button type="button" class="bullet-add" onClick=${() => start('Limitations')}>+ Add a limitation</button>`}
+      : <><div class="ability-part-adds">
+        {!has.includes('Effects') && <button type="button" class="bullet-add" onClick={() => start('Effects')}>+ Add an effect</button>}
+        <button type="button" class="bullet-add" onClick={() => start('Growth')}>+ Add a growth stage</button>
+        {!has.includes('Limitations') && <button type="button" class="bullet-add" onClick={() => start('Limitations')}>+ Add a limitation</button>}
       </div>
-      ${has.length < 3 && html`<p class="hub-sub">Effects are what people notice when it’s used: how it looks, sounds or smells. Growth is what it can do at each level. Each gets its own section in the note.</p>`}`}
-  </section>`;
+      {has.length < 3 && <p class="hub-sub">Effects are what people notice when it’s used: how it looks, sounds or smells. Growth is what it can do at each level. Each gets its own section in the note.</p>}</>}
+  </section>);
 }
 
 /* ---------- someone's progress with an ability ---------- */
@@ -241,28 +243,29 @@ export function ProgressForm({ id, ability, entry, session, onDone }) {
         : { ...where, action: 'add', ...values }, { draft: session });
     });
   };
-  return html`
-    <form aria-label="Progress" class="adv-form" data-draft=${session.serial} inert=${busy} aria-busy=${String(busy)}
-      aria-describedby=${session.issue ? 'issue-' + session.serial : undefined} onSubmit=${send} onKeyDown=${onKeyDown}>
-      <${EntryHead} title=${session.target?.editing ? 'Change this progress note' : `How ${ability.title} came along`} session=${session} was=${session.target?.editing?.raw.trim()} />
+  return (
+    <form aria-label="Progress" class="adv-form" data-draft={session.serial} inert={busy} aria-busy={busy}
+      aria-describedby={session.issue ? 'issue-' + session.serial : undefined} onSubmit={send} onKeyDown={onKeyDown}>
+      <EntryHead title={session.target?.editing ? 'Change this progress note' : `How ${ability.title} came along`} session={session} was={session.target?.editing?.raw.trim()} />
       <div class="adv-row">
-        <label>Day <input type="number" min="0" step="1" inputmode="numeric" value=${draft.day} onInput=${(/** @type {Event} */ e) => set({ day: valueOf(e) })} /></label>
-        <label class="adv-check"><input type="checkbox" checked=${draft.approx} onChange=${(/** @type {Event} */ e) => set({ approx: /** @type {HTMLInputElement} */ (e.currentTarget).checked })} /> Roughly</label>
+        <label>Day <input type="number" min="0" step="1" inputmode="numeric" value={draft.day} onInput={(/** @type {Event} */ e) => set({ day: valueOf(e) })} /></label>
+        <label class="adv-check"><input type="checkbox" checked={draft.approx} onChange={(/** @type {Event} */ e) => set({ approx: /** @type {HTMLInputElement} */ (e.currentTarget).checked })} /> Roughly</label>
       </div>
       <div class="adv-row">
-        <label>Their skill with it <select value=${draft.level} onChange=${(/** @type {Event} */ e) => set({ level: /** @type {ProgressFields['level']} */ (valueOf(e)) })}>
+        <label>Their skill with it <select value={draft.level} onChange={(/** @type {Event} */ e) => set({ level: /** @type {ProgressFields['level']} */ (valueOf(e)) })}>
           <option value="around">Around a level…</option>
           <option value="soft cap">At soft cap</option>
         </select></label>
-        ${draft.level === 'around' && html`<label>Level <input type="number" min="0" max="99" step="1" inputmode="numeric" class="percent-input" value=${draft.percent} onInput=${(/** @type {Event} */ e) => set({ percent: valueOf(e) })} />%</label>`}
+        {draft.level === 'around' && <label>Level <input type="number" min="0" max="99" step="1" inputmode="numeric" class="percent-input" value={draft.percent} onInput={(/** @type {Event} */ e) => set({ percent: valueOf(e) })} />%</label>}
       </div>
-      ${entry.level !== null && html`<p class="hub-sub">Last written: ~${entry.level}%${entry.since === null ? '' : ` on Day ${entry.since}`}. It starts at 0% when they learn it.</p>`}
-      <label class="adv-note">What changed <input type="text" value=${draft.note} placeholder="Barely any smoke now" onInput=${(/** @type {Event} */ e) => set({ note: valueOf(e) })} /></label>
-      ${h(EntryFeedback, { session, title: 'Not saved. That would break a rule.' })}
-      ${!ok && html`<p class="adv-preview">${!dayOk ? 'Give it a day.' : 'Give their skill with it.'}</p>`}
+      {entry.level !== null && <p class="hub-sub">Last written: ~{entry.level}%{entry.since === null ? '' : ` on Day ${entry.since}`}. It starts at 0% when they learn it.</p>}
+      <label class="adv-note">What changed <input type="text" value={draft.note} placeholder="Barely any smoke now" onInput={(/** @type {Event} */ e) => set({ note: valueOf(e) })} /></label>
+      {h(EntryFeedback, { session, title: 'Not saved. That would break a rule.' })}
+      {!ok && <p class="adv-preview">{!dayOk ? 'Give it a day.' : 'Give their skill with it.'}</p>}
       <div class="adv-row">
-        <button type="submit" class="decide-save" disabled=${!ok || busy}>${session.pending ? 'Saving…' : session.target?.editing ? 'Save change' : 'Add progress'}</button>
-        <button type="button" class="button-plain" onClick=${close}>Cancel</button>
+        <button type="submit" class="decide-save" disabled={!ok || busy}>{session.pending ? 'Saving…' : session.target?.editing ? 'Save change' : 'Add progress'}</button>
+        <button type="button" class="button-plain" onClick={close}>Cancel</button>
       </div>
-    </form>`;
+    </form>
+  );
 }
