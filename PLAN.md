@@ -19,7 +19,6 @@ What’s next for Lore Ledger, in order. Finished work is in [features/completed
 
   The same level twice is fine. Give one mistake one warning. Forms will refuse these too, because they use the same check, and notes that already have one will show up under Needs fixing. Check that the practice wiki and the generated benchmark notes don’t break the new rules. Update “How advancement gets read” in the README.
 - [ ] **Fix the color letters in the README.** “Giving a character colors” says `R, O, Y, G, B, V`. The last one is P now.
-- [ ] **Remove the license.** Delete `LICENSE` and the License section at the end of the README. Check whether the GitHub repo is public. Copies people already have keep the MIT terms.
 
 ### 2. Drafts that survive a reload or crash
 

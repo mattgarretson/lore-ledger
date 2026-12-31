@@ -549,7 +549,3 @@ Where things go when you add them:
 - **A new shape in the notes:** `lib/noteshape.js` is the only place that knows how notes are laid out. Reading and changing both use it, so anything hidden from one is hidden from the other.
 - **A new or changed shape of data:** describe it in `lib/types.js` first. Then `npm run check` lists every place that has to change with it.
 - **A new editor** can follow [the frontend editing guide](FRONTEND.md). Use a draft for unsaved input and `save()` in `public/data.js` for writes.
-
-## License
-
-[MIT](LICENSE)
