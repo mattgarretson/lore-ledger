@@ -1,6 +1,6 @@
 # Character page rework
 
-Archived in December 2026. Steps 1–5 and 7 are complete. The remaining phone work moved to [Phase 4 of the roadmap](../../PLAN.md#remaining-investigations-and-phase-4).
+Archived in December 2026. Steps 1–5 and 7 are complete. The remaining phone work moved to [Phase 4 of the roadmap](FIRST-PLAN.md#remaining-investigations-and-phase-4).
 
 Rework the character note page so it shows where someone stands first, and editing controls only appear when asked for. This file describes everything in the original mockup.
 
