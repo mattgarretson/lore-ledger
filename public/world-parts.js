@@ -16,6 +16,25 @@ function magicData() {
 
 /** @param {string} name */
 export const hex = (name) => magicData().hexes[name];
+
+/**
+ * Colors drawn as one shape, as a CSS background. Where two are fused they interlock evenly.
+ * Before that the one drunk first leads, so its round end pushes into the next.
+ * @param {(string | undefined)[]} colors  left to right. One the settings don’t know is grey.
+ * @param {('fused'|'leads')[]} [joins]  one for each place two colors meet
+ */
+export function joined(colors, joins = []) {
+  const known = colors.map(c => c ?? 'var(--surface)');
+  if (known.length < 2) return known[0] ?? 'transparent';
+  const wide = 60;
+  const circle = (/** @type {string | undefined} */ color, /** @type {number} */ at, /** @type {number} */ top, /** @type {number} */ tall) =>
+    `radial-gradient(circle closest-side, ${color} calc(100% - .5px), transparent) ${((at - wide / 2) / (100 - wide)) * 100}% ${top}% / ${wide}% ${tall}% no-repeat`;
+  const part = 100 / known.length;
+  const seams = known.slice(1).flatMap((right, i) => (joins[i] === 'leads'
+    ? [circle(known[i], part * (i + 1), 50, 100)]
+    : [circle(known[i], part * (i + 1), 0, 50), circle(right, part * (i + 1), 100, 50)]));
+  return [...seams, `linear-gradient(90deg, ${known.map((c, i) => `${c} ${part * i}% ${part * (i + 1)}%`).join(', ')})`].join(', ');
+}
 /** @param {string} k */
 export const pairByKey = (k) => magicData().pairs.find((p) => p.key === k);
 /** @param {string} k */

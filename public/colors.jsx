@@ -4,7 +4,7 @@ import { useLayoutEffect, useState } from 'preact/hooks';
 import { mountRoot, NewLink } from './components.js';
 import { $, esc, main, setPage, watchTables } from './shared.js';
 import { currentVisit, world } from './data.js';
-import { abilitiesTouching, bulletTools, colorByKey, editUrl, heldBy, hex, keyOf, listTarget, pairByKey, STAGES, statusLabel, tripleByKey } from './world-parts.js';
+import { abilitiesTouching, bulletTools, colorByKey, editUrl, heldBy, hex, joined, keyOf, listTarget, pairByKey, STAGES, statusLabel, tripleByKey } from './world-parts.js';
 import { AbilityList, BulletList, From, Holders, Hue, NoOneYet, OpenSections, Passages, Picker, Section, StatusMark, StatusTag, TripleRow } from './world-components.js';
 import { PairPanel } from './combo.js';
 import { canReplace } from './inline-edit.js';
@@ -33,8 +33,8 @@ function Grid({ magic }) {
     const pair = pairByKey(keyOf([row, col]));
     if (!pair) return <td key={col} class="missing">—</td>;
     const label = `${pair.colors.join(' + ')}: ${pair.name}, ${statusLabel(pair.status).toLowerCase()}`;
-    return (<td key={col} class="pair-cell" style={`--a:${hex(row)};--b:${hex(col)}`}><a href={'/combo/' + pair.key}
-      data-combo={pair.key} aria-controls="pair-panel" aria-expanded="false" aria-label={label}>{pair.name}<StatusMark magic={magic} status={pair.status} /></a></td>);
+    return (<td key={col} class="pair-cell" style={'background:' + joined(pair.colors.map(hex))}><a href={'/combo/' + pair.key}
+      data-combo={pair.key} aria-controls="pair-panel" aria-expanded="false" aria-label={label}><span class="cell-name">{pair.name}</span><StatusMark magic={magic} status={pair.status} /></a></td>);
   };
   return (<table class="matrix">
     <thead><tr><td></td>{magic.names.map((n) => <th key={n} scope="col"><Hue magic={magic} name={n} /></th>)}</tr></thead>
@@ -80,8 +80,8 @@ function Colors({ choices }) {
       <p class="warning-head"><span class="fix-icon" aria-hidden="true">!</span> There’s more than one magic note</p>
       <p>{magic.issues[0] ?? ''}</p>
     </div>)}
-    <ul class="color-key">{magic.colors.map((c) => (<li key={c.key}><a href={'/colors/' + c.key} data-color={c.key}>
-      <span class="color-key-name"><Hue magic={magic} name={c.name} /></span><span class="color-key-role">{c.label}</span><span class="color-key-held">{heldBy(c)}</span></a></li>))}</ul>
+    <ul class="color-key">{magic.colors.map((c) => (<li key={c.key}><a href={'/colors/' + c.key} data-color={c.key} style={'--c:' + c.hex}>
+      <span class="color-key-name">{c.name}</span><span class="color-key-role">{c.label}</span><span class="color-key-held">{heldBy(c)}</span></a></li>))}</ul>
     <section class="hub-section">
       <div class="hub-bar"><h2 class="hub-h">The pairs <small>{magic.pairs.length}</small></h2>
         <div class="filter view-choice" role="group" aria-label="Show pairs as">{toggle('list', 'List')}{toggle('grid', 'Grid')}</div></div>
@@ -317,6 +317,7 @@ function Partner({ magic, color: c, partner: p }) {
     && <><h4>{`${who} needs ${what} for`}</h4><ul>{list.map((w) => <li dangerouslySetInnerHTML={{ __html: w.html }}></li>)}</ul></>;
   return (<article class="partner" style={'--c:' + hex(p.color)}>
     <header>
+      <div class="slab is-mini" style={'background:' + joined([hex(c.name), hex(p.color)])} aria-hidden="true"></div>
       <a class="partner-color" href={'/colors/' + p.color.toLowerCase()} data-color={p.color.toLowerCase()}><Hue magic={magic} name={p.color} /></a>
       {pair ? <><a class="partner-name" href={'/combo/' + pair.key} data-combo={pair.key}>{pair.name}</a><StatusTag magic={magic} status={pair.status} /></> : <span class="none">No pair written</span>}
     </header>
@@ -341,9 +342,8 @@ function ColorPage({ color: c }) {
   return <>
     <Picker magic={magic} active={c.key} />
     <header class="color-head">
-      <div class="color-bar"></div>
-      <div><div class="eyebrow">Color</div><h1 class="view-title">{c.name}</h1>
-      <p class="color-domain"><strong>{c.label}.</strong> {c.detail}</p>
+      <div class="slab" style={'background:' + c.hex}><h1 class="view-title slab-title">{c.name}</h1></div>
+      <div><p class="color-domain"><strong>{c.label}.</strong> {c.detail}</p>
       <p class="meta"><span>{pairs.length} pairs</span><span>{triples.length} triples</span><span>{heldBy(c)}</span>{c.source && <><span>From <From from={c.source} /></span>{world.canEdit && <a href={editUrl(c.source)}>Edit</a>}</>}</p></div>
     </header>
     <nav class="section-jumps" aria-label="Jump to"><span>Jump to</span>{jumps.map(([id, label]) => <a key={id} href={'#' + id}>{label}</a>)}</nav>

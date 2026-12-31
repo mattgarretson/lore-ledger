@@ -104,7 +104,7 @@ export const preactView = (className, tree, wire) => ({
 });
 
 /** The heading most pages open with. @param {{ eyebrow?: string, title: string, meta?: import('preact').ComponentChildren, children?: import('preact').ComponentChildren }} props */
-export const PageHead = ({ eyebrow, title, meta, children }) => <header class="note-head">{eyebrow && <div class="eyebrow">{eyebrow}</div>}<h1>{title}</h1>{meta && <div class="meta">{meta}</div>}{children}</header>;
+export const PageHead = ({ eyebrow, title, meta, children }) => <header class="note-head"><h1>{title}</h1>{(eyebrow || meta) && <div class="head-facts">{eyebrow && <span class="eyebrow">{eyebrow}</span>}{meta && <div class="meta">{meta}</div>}</div>}{children}</header>;
 
 /** The way to the form for a new note, with what's already known filled in. Only where it can be saved.
  * @param {{ label: string, type?: string, colors?: string[], name?: string, folder?: string, from?: string, person?: string }} props

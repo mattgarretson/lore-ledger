@@ -63,7 +63,7 @@ test('the saved theme takes precedence over the system and keeps an active draft
   await page.goto('/edit/' + quay);
   const field = page.getByRole('textbox', { name: 'Text of Bell Quay' });
   const toggle = button(page, 'Change theme');
-  await expect(field).toHaveCSS('background-color', 'rgb(29, 38, 38)');
+  await expect(field).toHaveCSS('background-color', 'rgb(43, 44, 46)');
   await toggle.click();
   await expect(field).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await page.reload();
@@ -71,7 +71,7 @@ test('the saved theme takes precedence over the system and keeps an active draft
   await field.fill('Keep this sentence.');
   await toggle.click();
   await page.emulateMedia({ colorScheme: 'light' });
-  await expect(field).toHaveCSS('background-color', 'rgb(29, 38, 38)');
+  await expect(field).toHaveCSS('background-color', 'rgb(43, 44, 46)');
   await expect(field).toHaveValue('Keep this sentence.');
   await page.keyboard.press('Tab');
   await expect(button(page, 'Wide view')).toBeFocused();

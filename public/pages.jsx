@@ -4,7 +4,7 @@ import { index, notesById, world } from './data.js';
 import { CharacterPanels } from './cast.js';
 import { NoteLink } from './world-components.js';
 import { Undecided } from './decisions.js';
-import { abilityDay, abilityNeeds, needsFixingItems, pairsToReview } from './world-parts.js';
+import { abilityDay, abilityNeeds, hex, joined, needsFixingItems, pairsToReview } from './world-parts.js';
 import { h } from 'preact';
 import { Fold, mountRoot, NewLink, PageHead, preactView } from './components.js';
 import { AdvancementPanel } from './advancement.js';
@@ -192,15 +192,15 @@ export function viewHome() {
     <header class="home-head"><h1>{index.vaultName}</h1>
       <div class="meta"><span>{plural(recent.length, 'note')}</span><span>{plural(words, 'word')}</span>{recent[0] && <span>Last edited {relTime(recent[0].mtime)}</span>}</div>
     </header>
+    {colors.length > 0 && (<section class="home-magic">
+      <header><h2>Colors</h2><a href="/colors">Pairs and triples <span aria-hidden="true">›</span></a></header>
+      <div class="home-colors">{colors.map(c => <a key={c.key} class="color-card" href={'/colors/' + c.key} data-color={c.key} style={'--c:' + c.hex}><strong>{c.name}</strong><span class="label">{c.label}</span></a>)}</div>
+    </section>)}
     <div class="home-grid">
       <div class="home-index">
         <section class="home-lead"><h2>{seen.length ? 'Recently viewed' : 'Recently edited'}</h2>
           {lead.length ? <RowList list={lead} /> : <p class="none">There are no notes in this vault yet.</p>}
         </section>
-        {colors.length > 0 && (<section class="home-magic">
-          <header><h2>Colors</h2><a href="/colors">Pairs and triples <span aria-hidden="true">›</span></a></header>
-          <div class="home-colors">{colors.map(c => <a key={c.key} class="color-card" href={'/colors/' + c.key} data-color={c.key} style={'--c:' + c.hex}><strong>{c.name}</strong><span class="label">{c.label}</span></a>)}</div>
-        </section>)}
         <HomeIndex />
       </div>
       <div class="home-side">
@@ -298,6 +298,18 @@ function AbilityUsers({ ability: a }) {
   </section>);
 }
 
+/** The colors behind a character's name: what they've drunk, in order, joined the way they hold them.
+ * Colors only planned are pale. Nothing without a color. @param {import('../lib/types.js').Person | undefined} person */
+function nameSlab(person) {
+  if (!person) return undefined;
+  const { drunk, pairs, triple } = person.now;
+  if (!drunk.length) {
+    return person.colors.length ? joined(person.colors.map(c => `color-mix(in oklab, ${hex(c)} 34%, var(--surface))`), ['leads', 'leads']) : undefined;
+  }
+  const first = pairs.find(p => drunk.slice(0, 2).every(c => p.colors.includes(c)));
+  return joined(drunk.map(hex), [first?.stage === 'fused' ? 'fused' : 'leads', triple?.stage === 'fused' ? 'fused' : 'leads']);
+}
+
 /** Everything on a note's page. It's drawn once: the edit button, the rail and the editors on
  * the note's own words are then worked directly by the functions below.
  * @param {NoteProps} props */
@@ -309,20 +321,21 @@ function NoteArticle({ note, outline, wide, long, editing }) {
     ? <a href={'/browse/Type/' + encodeURIComponent(note.type)}>{note.type}</a>
     : note.isBase ? 'Table' : '';
   const editable = note.isCharacter && index.canEdit;
+  const slab = nameSlab(person);
   // On a character page the card and milestones carry the weight, so the reference sections step back.
   const quiet = note.isCharacter ? 'refs refs-quiet' : 'refs';
   const targets = long ? outline.filter(h => ['latest standing', 'abilities', 'advancement'].includes(h.text.trim().toLowerCase())) : [];
   return <>
     <article class={note.isCharacter ? `character-page${editing ? ' edit-mode-on' : ''}` : undefined}>
       <header class="note-head">
-        {type && <div class="eyebrow">{type}</div>}
-        {editable ? (<div class="note-title-row">
-          <h1>{note.title}</h1>
-          <button type="button" class="edit-mode-button" data-edit-mode="" aria-pressed={editing}>{editing ? 'Done editing' : 'Edit character'}</button>
+        {editable || slab ? (<div class={slab ? 'note-title-row slab' : 'note-title-row'} style={slab && 'background:' + slab}>
+          <h1 class={slab && 'slab-title'}>{note.title}</h1>
+          {editable && <button type="button" class="edit-mode-button" data-edit-mode="" aria-pressed={editing}>{editing ? 'Done editing' : 'Edit character'}</button>}
         </div>) : <h1>{note.title}</h1>}
         {person && <p class="standing-summary">{standingSummary(person).map((part, i) => <>{i ? ' ' : ''}<span>{part}</span></>)}</p>}
         {editable && <div class="edit-mode-note" data-edit-note="" role="status"></div>}
         <div class="meta">
+          {type && <span class="eyebrow">{type}</span>}
           {!note.isBase && <span>{plural(note.words, 'word')}</span>}
           <span>Edited {relTime(note.mtime)}</span>
           {linked > 0 && <a href="#linked-from">{linked === 1 ? '1 note links here' : `${linked} notes link here`}</a>}

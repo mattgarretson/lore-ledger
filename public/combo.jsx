@@ -4,7 +4,7 @@ import { h } from 'preact';
 import { ColorChip, mountRoot, NewLink } from './components.js';
 import { $, esc, setPage } from './shared.js';
 import { world } from './data.js';
-import { abilitiesWith, bulletTools, colorByKey, editUrl, hex, listTarget, pairByKey, pitchButtons, source, STAGES, statusLabel, tripleByKey } from './world-parts.js';
+import { abilitiesWith, bulletTools, colorByKey, editUrl, hex, joined, listTarget, pairByKey, pitchButtons, source, STAGES, statusLabel, tripleByKey } from './world-parts.js';
 import { AbilityList, BulletList, From, Holders, NoOneYet, NoteLink, OpenSections, Passages, Picker, Section, StatusTag, TripleRow } from './world-components.js';
 
 /** @typedef {import('../lib/types.js').MagicSummary['pairs'][number]} Pair */
@@ -55,12 +55,10 @@ export function WallSections({ x, editLines, kind = 'pair', why = 'Limits that s
 
 /** @param {{ magic: Magic, x: Pair|Triple, kind: string, children?: import('preact').ComponentChildren }} props */
 function ComboHead({ magic, x, kind, children }) {
-  const bg = x.colors.map((c, i) => `${hex(c)} ${(i / x.colors.length) * 100}% ${((i + 1) / x.colors.length) * 100}%`).join(', ');
   return (<header class="color-head">
-    <div class="color-bar" style={`background:linear-gradient(180deg, ${bg})`}></div>
-    <div><div class="eyebrow">{kind}</div><h1 class="view-title">{x.name}</h1>
-    <p class="combo-colors"><Chips magic={magic} colors={x.colors} /></p>
-    <p class="meta">{children}<SourceNote x={x} /></p></div>
+    <div class="slab" style={'background:' + joined(x.colors.map(hex))}><h1 class="view-title slab-title">{x.name}</h1></div>
+    <div><p class="combo-colors"><Chips magic={magic} colors={x.colors} /></p>
+    <p class="meta"><span class="eyebrow">{kind}</span>{children}<SourceNote x={x} /></p></div>
   </header>);
 }
 
@@ -133,7 +131,7 @@ export function viewCombo(key, elsewhere) {
 /** The side panel on the colors page. @param {{ magic: Magic, p: Pair }} props */
 export function PairPanel({ magic, p }) {
   return <><header class="pair-panel-head">
-      <div class="pair-panel-title"><div class="eyebrow">Pair</div><h2>{p.name}</h2></div>
+      <div class="pair-panel-title slab" style={'background:' + joined(p.colors.map(hex))}><h2 class="slab-title">{p.name}</h2></div>
       <button type="button" class="icon-close" data-pair-close="" aria-label="Close">×</button>
     </header>
     <p class="panel-stranded" role="alert">Some unsaved text couldn’t be put back on the page. <button type="button" class="button-plain" data-pair-close="" data-show-stranded="">Close this to copy it</button></p>
@@ -163,7 +161,7 @@ function PairEditor({ p }) {
 function ReviewDetails({ magic, p }) {
   const abilities = abilitiesWith(p.key);
   return (<div class="review-cols"><div><p class="pick-source"><a href={'/combo/' + p.key} data-combo={p.key}>Full page</a>{world.canEdit && p.source && <> · <a href={editUrl(p.source)}>Edit</a></>}</p>
-    <h2 class="review-name" tabindex={-1}>{p.name}</h2>
+    <div class="slab" style={'background:' + joined(p.colors.map(hex))}><h2 class="review-name slab-title" tabindex={-1}>{p.name}</h2></div>
     <p class="combo-colors"><Chips magic={magic} colors={p.colors} /> <StatusTag magic={magic} status={p.status} /></p>
     <PairEditor p={p} />
     <PairCore magic={magic} p={p} forReview />

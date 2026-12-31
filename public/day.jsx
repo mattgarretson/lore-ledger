@@ -422,7 +422,6 @@ function DayPage({ initial, scope, interaction }) {
 
   return <>
     <header class="note-head">
-      <div class="eyebrow">The ladder</div>
       <h1>Day {day}</h1>
       {aboutDay(day, calendar) && <p class="day-about">{aboutDay(day, calendar)}</p>}
       {failed && <p role="alert" class="message">The wiki couldn’t load this day, so the cards below are for Day {view.day}. <button type="button" class="button-plain" onClick={() => { field.current?.focus(); retry(n => n + 1); }}>Try this day again</button></p>}

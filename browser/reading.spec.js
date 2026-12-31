@@ -168,7 +168,7 @@ test.describe('phone Overview', () => {
     const order = await page.locator('.home-grid h2').evaluateAll(headings => headings
       .sort((a,b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
       .map(h => h.textContent));
-    expect(order.slice(0, 4)).toEqual(['Recently viewed', 'Latest in the story', 'Recently edited', 'Colors']);
+    expect(order.slice(0, 3)).toEqual(['Recently viewed', 'Latest in the story', 'Recently edited']);
     expect(order.at(-1)).toBe('Tags');
     await page.locator('.home-lead a').last().focus();
     await page.keyboard.press('Tab');
