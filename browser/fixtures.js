@@ -32,7 +32,8 @@ export const button = (root, name) => root.getByRole('button', { name, exact: tr
 export const link = (root, name) => root.getByRole('link', { name, exact: true });
 /** @param {Root} page @param {string|RegExp} name */
 export const heading = (page, name) => page.getByRole('heading', { name, exact: true });
-/** A character's page shows its editing controls only in edit mode, which starts off on every visit.
+/** A character's page shows its editing controls, apart from adding, only in edit mode. It starts off,
+ * and stays as it's left until the tab reloads.
  * @param {Page} page */
 export const startEditing = async page => {
   await page.locator('[data-edit-mode][aria-pressed="false"]').click();

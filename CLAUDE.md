@@ -40,7 +40,7 @@ npm run demo                               # practice wiki; demo:reset after Ctr
 
 - `lib/vault.js`: the whole model. `refresh()` re-reads changed files (skipping dot-folders), then `build()` re-derives everything: rendered notes, links, mentions, tasks, `magic`, `cast`. Each rebuild bumps `version` and becomes an SSE `changed` event. `buildMagic`/`buildCast` fall back to empty on error: a strange note must never take the wiki down.
 - `lib/noteshape.js`: the single definition of note layouts, shared by readers and writers. New note shapes go here.
-- `lib/magic.js` (colors, pairs, triples, people), `lib/ladder.js` (advancement milestones, `stateOn`, `checkAdvancement`), `lib/abilities.js`, `lib/walls.js` (wall-line grammar), `lib/cast.js` (relationships), `lib/wikidata.js` (`wiki/Settings`, `wiki/Calendar`; these notes are settings, not story).
+- `lib/magic.js` (colors, pairs, triples, people), `lib/ladder.js` (advancement milestones, `stateOn`, `checkAdvancement`; its rules are in `public/ladder-rules.js`, shared with the milestone form), `lib/abilities.js`, `lib/walls.js` (wall-line grammar), `lib/cast.js` (relationships), `lib/wikidata.js` (`wiki/Settings`, `wiki/Calendar`; these notes are settings, not story).
 - `lib/watcher.js`: `fs.watch` runs in a forked child (it can crash the process on Windows), backed by a 10 s poll for iCloud.
 - Writes: `public/data.js` `save()` → PUT → `lib/app.js` → `ACTIONS` in `lib/actions.js` → `lib/edits.js` → `Vault.editFile`. History and Undo live in the vault's `.wiki-history`.
 - Client: `public/app.js` `pages()` is the route table. See FRONTEND.md.

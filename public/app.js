@@ -62,7 +62,7 @@ function pages() {
     const kind = type === 'browse' && key.toLowerCase() === 'type' ? value : type === 'folder' ? only : undefined;
     const making = kind || (type === 'folder' && !/^wiki(\/|$)/i.test(rest))
       ? { label: kind ? `New ${kind.toLowerCase()}` : 'New note here', type: kind, folder: type === 'folder' ? rest : undefined } : undefined;
-    return () => viewList({ title, eyebrow, crumbsFor, notes, making });
+    return () => viewList({ title, eyebrow, crumbsFor, notes, making, plain: !!kind, folder: type === 'folder' ? rest : undefined });
   }
 
   /** @param {Scope} scope @param {string} key @returns {Promise<Mount>} */

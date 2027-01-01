@@ -945,7 +945,6 @@ main textarea:read-only { background: var(--panel); }
 .hub-bar .hub-h { margin: 0; padding: 0; border: 0; }
 .hub-bar p, .hub-bar > a { margin: 0; font: var(--metadata); color: var(--muted); }
 .hub-bar > a { color: var(--accent); font-weight: 600; text-decoration: none; }
-.cast-key { display: flex; flex-wrap: wrap; gap: 2px 14px; }
 .cast-scroll { scroll-padding-left: 11rem; }
 .cast-roster th:first-child { position: sticky; left: 0; z-index: 1; min-width: 9rem; background: var(--bg); }
 .cast-roster tbody th { padding: 9px 12px 9px 0; font: var(--list); text-align: left; text-transform: none; letter-spacing: normal; border-bottom: 1px solid var(--line); }
@@ -970,7 +969,7 @@ main textarea:read-only { background: var(--panel); }
 .plan-list b { font-weight: 600; color: var(--muted); }
 /* Use the same plan controls in the table and the expandable rows. */
 @container cast (max-width: 48rem) {
-  .cast-key, .cast-roster thead, .cast-roster .cast-initial { display: none; }
+  .cast-roster thead, .cast-roster .cast-initial { display: none; }
   .cast-scroll { scroll-padding-left: 0; overflow: visible; }
   .cast-roster, .cast-roster tbody { display: block; overflow-wrap: anywhere; }
   .cast-roster tbody tr {
@@ -1304,6 +1303,8 @@ body.panel-still main, body.panel-still .pair-panel, body.panel-still .matrix { 
 /* Edit mode on a character's page (public/edit-mode.js): editing controls only when asked for */
 .note-title-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0 16px; }
 .note-title-row h1 { flex: 1 1 9rem; min-width: 0; }
+.note-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: .5rem 0; }
+.note-tools .edit-mode-button { margin-top: 0; }
 .edit-mode-button { flex: 0 1 auto; margin-top: .5rem; }
 .edit-mode-note { margin: 6px 0 0; font: 500 0.875rem/1.4 var(--label); color: var(--danger); }
 .edit-mode-note:empty { display: none; }
@@ -1461,7 +1462,8 @@ body.panel-still main, body.panel-still .pair-panel, body.panel-still .matrix { 
 .standing-summary span:first-child { margin-right: .6em; }
 .standing-summary span + span::before { content: "·"; margin-right: .6em; color: var(--muted); }
 .character-sheet .note-title-row { align-items: center; }
-.character-sheet .note-title-row .edit-mode-button { margin-top: 0; }
+.character-sheet .note-title-row .edit-mode-button, .character-sheet .note-tools { margin-top: 0; }
+@media (min-width: 821px) { .character-sheet .note-tools { margin-bottom: 0; } }
 .character-sheet .meta a[href^="/edit/"] { margin-left: auto; }
 .section-jumps { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; margin: -10px 0 18px; font: var(--list); color: var(--muted); }
 .section-jumps a { display: inline-flex; align-items: center; min-height: var(--compact-height); color: var(--accent); }
@@ -1589,6 +1591,8 @@ body.panel-still main, body.panel-still .pair-panel, body.panel-still .matrix { 
 .adv-was code { font: var(--code); }
 .adv-field { display: grid; gap: 4px; min-width: 0; flex: 1 1 12rem; max-width: 22rem; color: var(--soft); }
 .adv-field select { width: 100%; }
+.adv-only { color: var(--ink); font-weight: 600; }
+.adv-hint { margin: 0; font: var(--metadata); color: var(--muted); }
 .adv-preview code { display: block; margin-top: 4px; }
 .card-plan-note { margin: 0 0 4px; font: var(--metadata); color: var(--muted); }
 .edit-mode-note p { margin: 0; }
@@ -1643,6 +1647,7 @@ body.panel-still main, body.panel-still .pair-panel, body.panel-still .matrix { 
 .new-details legend { float: left; grid-column: 1 / -1; margin: 0; }
 .new-folder { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 14px 16px; }
 .new-hint { margin: 0; font: var(--metadata); color: var(--soft); overflow-wrap: anywhere; }
+.link-button { padding: 0; font: inherit; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; background: none; border: 0; cursor: pointer; }
 .new-hint code { font: var(--code); color: var(--ink); }
 .new-hint.is-problem:not(:empty) { margin-top: 6px; color: var(--danger); }
 .new-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

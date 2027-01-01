@@ -93,7 +93,6 @@ function Roster() {
   const people = cast.people;
   return (<section class="hub-section cast-section">
     <div class="hub-bar"><h2 class="hub-h">Everyone</h2>{writable && <p>Plan buttons save immediately. Numbers show drinking order. {magic.mostColors} colors at most.</p>}</div>
-    {writable && <p class="hub-sub cast-key">{colorInitials().map(([name, initial], i) => <>{i ? ' ' : ''}<span key={name}><b>{initial}</b> <span class="hue" style={'--c:' + (magic.hexes[name] ?? '')}>{name}</span></span></>)}</p>}
     <p class="scroll-hint" hidden>Scroll sideways for more columns.</p>
     <div class="table-scroll cast-scroll" role="region" aria-label="Everyone"><table class="roster cast-roster">
       <thead><tr><th scope="col">Name</th><th scope="col">Age</th><th scope="col">{writable ? 'Planned colors' : 'Colors'}</th><th scope="col" class="cast-step">Step</th><th scope="col" class="cast-far">So far</th><th scope="col" class="num">Bonds</th></tr></thead>
