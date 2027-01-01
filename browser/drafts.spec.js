@@ -1,4 +1,4 @@
-import { test, expect, gate, button, link, mira, quay, system, openLive, put, startEditing } from './fixtures.js';
+import { test, expect, gate, button, link, mira, quay, system, openLive, put, startEditing, message, bulletTool, field } from './fixtures.js';
 
 /** @param {import('@playwright/test').Page} page */
 const climb = page => page.locator('[data-advancement]');
@@ -15,9 +15,9 @@ const review = '/review?pair=red%2Borange';
 test('a ladder refusal belongs to the form and survives an independent save', async ({ page, wiki }) => {
   await page.goto('/n/' + mira);
   await startEditing(page);
-  await button(skills(page), '+ Add an ability').click();
-  await skills(page).getByLabel('Ability', { exact: true }).selectOption('Abilities/Undertone');
-  await skills(page).getByLabel('Day', { exact: true }).fill('45');
+  await button(skills(page), 'Add an ability').click();
+  await field(skills(page), 'Ability').selectOption('Abilities/Undertone');
+  await field(skills(page), 'Day').fill('45');
   await version(page).fill('Before the tide.');
   await put(page, 'ability', () => button(skills(page), 'Add ability').click(), 409);
   const error = skills(page).getByRole('alert');
@@ -39,12 +39,10 @@ test('two additions at the same anchor remain separate across a redraw', async (
   const row = page.locator('li[data-text="Patch the stair"]');
   const boxes = page.locator('[data-inline-edit]');
   for (const text of ['First plan', 'Second plan']) {
-    await row.hover();
-    await row.locator(':scope > .bullet-tools .bullet-more').click();
-    await button(row, 'Add below').click();
+    await bulletTool(row, 'Add below');
     await boxes.first().fill(text);
   }
-  await button(page, '+ Add a bullet').click();
+  await button(page, 'Add a bullet').click();
   await boxes.last().fill('Saved separately');
   await put(page, 'note-bullet', () => boxes.last().press('Enter'));
   await expect(page.locator('li[data-text="Saved separately"]')).toBeVisible();
@@ -60,7 +58,7 @@ test('two additions at the same anchor remain separate across a redraw', async (
 test('switching a grid panel cannot silently erase an inline draft', async ({ page, wiki }) => {
   await page.goto('/colors?pair=red%2Borange');
   const panel = page.locator('[data-pair-panel]');
-  await button(panel, '+ Add a bullet').click();
+  await button(panel, 'Add a bullet').click();
   await panel.getByRole('textbox').fill('Keep the kiln hot');
   await button(panel, 'Close').click();
   await expect(panel).toHaveClass(/is-showing/);
@@ -114,7 +112,7 @@ test('two tabs and a changed milestone retain the original comparison through re
   const reply = await put(page, 'milestone', () => save.click(), 409);
   expect((await request).postDataJSON().raw).toContain('In the lamp room.');
   expect(reply.status).toBe('changed');
-  await expect(climb(page).getByRole('alert')).toContainText(/changed/);
+  await expect(climb(page).getByRole('alert').last()).toContainText(/changed/);
   await expect(comment(page)).toHaveValue('Mine at dawn.');
   expect(await wiki.read(mira)).toBe(external.replace('[Red, Blue]', '[Red, Blue, Green]'));
   expect(await wiki.history()).toEqual(history);
@@ -128,7 +126,7 @@ for (const mode of ['never sent', 'lost after replacement', 'incomplete confirma
   test('uncertain addition — ' + mode, async ({ page, wiki }) => {
     await openLive(page, '/n/' + quay);
     const before = await wiki.read(quay);
-    await button(page, '+ Add a bullet').click();
+    await button(page, 'Add a bullet').click();
     const draft = page.locator('textarea[data-inline-edit]');
     await draft.fill('Once only');
     let requests = 0;
@@ -142,7 +140,7 @@ for (const mode of ['never sent', 'lost after replacement', 'incomplete confirma
       await route.fulfill({ json: { status: 'saved' } });
     });
     await draft.press('Enter');
-    await expect(page.getByRole('alert')).toContainText('couldn’t confirm');
+    await expect(draft).toHaveAccessibleDescription(/couldn’t confirm/);
     await expect(draft).toHaveValue('Once only');
     const dialog = page.waitForEvent('dialog');
     page.once('dialog', d => d.dismiss());
@@ -186,9 +184,9 @@ test('new source input survives a delayed Ctrl+S and saves against the returned 
   await box.fill('Version two');
   await box.press('Control+s');
   // It appears after a moment, and would cover the next message.
-  await expect(page.locator('#toast')).toHaveText('Saving…');
+  await expect(message(page)).toHaveText('Saving…');
   await link(page, 'Close').click();
-  await expect(page.locator('#toast')).toContainText(/wait/);
+  await expect(message(page)).toContainText(/wait/);
   expect(await wiki.read(quay)).toBe('Version one');
   delay.release();
   await expect(button(page, 'Save')).toBeEnabled();
@@ -227,12 +225,10 @@ test('a busy form does not consume another submission or newer input', async ({ 
 test('an ambiguous note row after redraw becomes copy-only and stays guarded', async ({ page, wiki }) => {
   await openLive(page, '/n/' + quay);
   const row = page.locator('li[data-text="Patch the stair"]');
-  await row.hover();
-  await row.locator(':scope > .bullet-tools .bullet-more').click();
-  await button(row, 'Edit').click();
+  await bulletTool(row, 'Edit');
   await row.getByRole('textbox').fill('Private draft');
   const outside = await wiki.outside(quay, text => text.replace('- Patch the stair', '- Patch the stair\n- Patch the stair'));
-  await button(page, '+ Add a bullet').click();
+  await button(page, 'Add a bullet').click();
   const box = page.locator('textarea[data-inline-edit]').last();
   await box.fill('New nets');
   await put(page, 'note-bullet', () => box.press('Enter'));
@@ -255,7 +251,7 @@ test('the next addition follows the inserted row when a phone edit shifts its li
   await openLive(page, '/n/' + quay);
   const delay = await delayPut(page, 'note-bullet');
   const box = page.locator('textarea[data-inline-edit]');
-  await button(page, '+ Add a bullet').click();
+  await button(page, 'Add a bullet').click();
   await box.fill('First arrival');
   await box.press('Enter');
   expect(await delay.ready).toBe(200);
@@ -280,7 +276,7 @@ test('review across cards keeps its comparison and supports deliberate discard a
   await link(page, 'Overview').click();
   await expect(page).toHaveURL(wiki.url + '/');
   await link(page, 'Colors').click();
-  await page.getByRole('link', { name: /^Red \+ Orange: Kiln/ }).first().click();
+  await page.locator('[data-pair-view="cards"] [data-combo="red+orange"]').click();
   await link(page.locator('[data-pair-panel]'), 'Review').click();
   await expect(box).toHaveValue('First thoughts');
   await expect(page.locator('.review-card')).toContainText('holds warmth');
@@ -302,8 +298,8 @@ test('pair fields and a verdict draft keep separate originals across a detail sa
   await gist.fill('glass that sings.');
   await note.fill('Hold it.');
   const outside = await wiki.outside(system, text => text.replace('stores heat.', 'holds warmth.'));
-  await button(page, '+ Add a bullet').click();
-  const box = page.locator('textarea.bullet-input');
+  await button(page, 'Add a bullet').click();
+  const box = page.getByLabel('Bullet text');
   await box.fill('Extra detail');
   await put(page, 'bullet', () => box.press('Enter'));
   await expect(box).toHaveValue('');
@@ -312,7 +308,7 @@ test('pair fields and a verdict draft keep separate originals across a detail sa
   await expect(note).toHaveValue('Hold it.');
   await put(page, 'pair-fields', () => button(page, 'Save').click(), 409);
   await expect(gist).toHaveValue('glass that sings.');
-  await expect(page.locator('[data-pair-edit-message]')).toContainText(/changed/);
+  await expect(gist).toHaveAccessibleDescription(/changed/);
   await button(page, 'Cancel').click();
   await put(page, 'pair', () => button(page, 'Put on hold').click(), 409);
   await expect(note).toHaveValue('Hold it.');
@@ -330,7 +326,7 @@ test('losing the whole character panel leaves a guarded copy across another redr
   const copy = page.locator('.stranded textarea');
   await expect(copy).toHaveValue(/Only on the water/);
   await expect(skills(page)).toHaveCount(0);
-  const add = button(page, '+ Add a bullet').first();
+  const add = button(page, 'Add a bullet').first();
   await add.click();
   const box = page.locator('.prose textarea');
   await box.fill('Second redraw.');
@@ -350,10 +346,10 @@ test('combo picks remain independent when another wall decision saves', async ({
   const purple = page.locator('[data-decide][data-section="Purple"]');
   await button(red, 'Orange').click();
   await button(purple, 'Blue').click();
-  await put(page, 'combo', () => red.locator('[data-decide-save]').click());
+  await put(page, 'combo', () => button(red, /^Set as /).click());
   await expect(red).toHaveCount(0);
   await expect(button(purple, 'Blue')).toHaveAttribute('aria-pressed', 'true');
-  await put(page, 'combo', () => purple.locator('[data-decide-save]').click());
+  await put(page, 'combo', () => button(purple, /^Set as /).click());
   await expect(purple).toHaveCount(0);
   const text = await wiki.read(system);
   expect(text).toContain('Saving sunlight for winter is Red + Orange.');

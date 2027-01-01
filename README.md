@@ -12,7 +12,7 @@ Double-click **`Start Wiki.bat`**. The browser opens at <http://localhost:4317>.
 
 **Double-click `Start Demo.bat`** to open the practice wiki in your browser. It requires Node.js 24 or newer and installs the runtime packages on first use. `Start Wiki.bat` still opens your real vault.
 
-You can also run `npm run demo` from PowerShell and open <http://127.0.0.1:4318/> yourself. If PowerShell blocks npm scripts, use `npm.cmd` instead of `npm`. Look for the gold **DEMO** badge before editing. The personal wiki can keep running on 4317. If the demo port is busy, the command stops. Don't use a tab left over from a different server.
+You can also run `npm run demo` from PowerShell and open <http://127.0.0.1:4318/> yourself. If PowerShell blocks npm scripts, use `npm.cmd` instead of `npm`. Look for the **Demo** badge before editing. The personal wiki can keep running on 4317. If the demo port is busy, the command stops. Don't use a tab left over from a different server.
 
 Start with **Salt Choir** in Source notes. The flood bell draws the drowned, and the lamplighter thinks she can hear her brother under the pier. Follow the links to Bell Quay, compare Mira and Senn’s opposite drinking orders in Cast, or step back from Day 180 to see what changes before Idra learns Second Sunrise. Try editing a bullet, reviewing a pair or restoring a note in Recent changes.
 
@@ -24,14 +24,14 @@ Keep personal files out of both folders. If a check refuses to open or reset a f
 
 ## Pages built from your notes
 
-- **Colors:** a key to every color (what it does and who has it), all the pairs, and every triple. The pairs show as a **Grid**, with each pair once where its two colors meet, or a **List**; a phone starts on the list, and **Include** narrows it to one color. Click a pair in either to open its details, beside the page on a wide screen and over it on a narrower one. Pick colors to narrow the triples down.
+- **Colors:** a key to every color (what it does and who has it), all the pairs, and every triple. The pairs show as **Cards**, a **List**, or a **Grid** with each pair once where its two colors meet. A phone starts on the list, and **Include** narrows them to one color. Click a pair in any of them to open its details, beside the page on a wide screen and over it on a narrower one. Pick colors to narrow the triples down.
 - **A color's page:** its max and walls, who has it, every pair and triple using it, what it needs from each other color, what other colors' walls hand to it, open questions about it, and where it comes up elsewhere in the vault.
 - **A pair or triple's page:** what it does, how it develops, who has it, the limits that point to it, the limits that rule it out, and every passage across the vault that names it.
 - **Cast:** everyone side by side, with who has which colors, where they are on the ladder, what they have so far, and a grid of who has what written about whom, including the pairs nobody has written yet, listed under **Not written yet** (closed until you open it). Numbers on the color buttons, or beside the color names when reading from another device, show the order they’re drunk in. On narrow screens each name has their step and current powers underneath. Open **Details** to see age, bonds and planned colors. You can expand several people at once. The relationship grid still scrolls sideways. The Age column uses `Age at beginning` when filled in and labels it accordingly. It falls back to `Age`. Neither changes with the selected day.
 - **On a day:** pick a day and see everyone as they stood then. See "Looking at one day" below.
 - **An ability's page:** what it needs and everyone who uses it, each with their own version. See "Abilities" below.
 - **A character's page:** a card showing where they stand on the ladder, their milestones and abilities, and every relationship passage gathered from any note. See "A character's page" below.
-- **Open items:** opens with **Needs fixing**, anything in a character's note that doesn't add up (see "How advancement gets read"), then anything else the magic notes disagree on, always shown open. The red count beside Open items in the sidebar is the same number. After that, every section starts closed and stays how you left it, in that browser. Next come decisions still to make: combos a wall calls for without picking colors, pairs on hold or not reviewed, main triples nobody has, characters with no colors, relationships with nothing written, and open questions.
+- **Open items:** opens with **Needs fixing**, anything in a character's note that doesn't add up (see "How advancement gets read"), then anything else the magic notes disagree on, always shown open. A warning sign beside Open items in the sidebar means there’s something here. After that, every section starts closed and stays how you left it, in that browser. Next come decisions still to make: combos a wall calls for without picking colors, pairs on hold or not reviewed, main triples nobody has, characters with no colors, relationships with nothing written, and open questions.
 
 Anywhere you write a combo like Red + Purple in a note, it links to that combo's page.
 
@@ -39,8 +39,8 @@ Anywhere you write a combo like Red + Purple in a note, it links to that combo's
 
 From the top:
 
-- **Their own words:** the note itself, minus its Advancement and Abilities sections, which have their own places below. Anything that doesn’t add up is called out above it. In a phone-sized window, one line under their name says which step they’re on and the most useful thing to know now, such as “Red leads Blue”. A color they haven’t drunk yet is always called a plan.
-- **Latest standing:** their step on the ladder (out of 10) with a ten-part bar and what that step means, and a line about any consolidation or “Ready for another color”. Then a bar for each color in drinking order (the mark is the soft cap, and planned colors they haven’t drunk show as “not yet”) beside their pairs. A fused triple links to its definition. Below those are the biggest thing they can do, in the same words as On a day, and what a second or third color would make. On a phone, that last list starts closed.
+- **Their own words:** the note itself, minus its Advancement and Abilities sections, which have their own places below. Anything that doesn’t add up is called out above it. One line under their name says which step they’re on and the most useful thing to know now, such as “Red leads Blue”. A color they haven’t drunk yet is always called a plan.
+- **Latest standing:** their step on the ladder (out of 10) with a ten-part bar and what that step means, and a line about any consolidation or “Ready for another color”. Then a bar for each color in drinking order (the soft cap is about 85% of the way along, and planned colors they haven’t drunk show as “not yet”) beside their pairs. A fused triple links to its definition. Below those are the biggest thing they can do, in the same words as On a day, and what a second or third color would make. On a phone, that last list starts closed.
 - **Abilities** lists each one with its day (and the date, if the calendar is set), their own version and any notes indented under it. One with no day says “Undated”. You can use the section for planning before listing an ability, even before the first drink.
 - **Advancement** lists milestones in day order, with the day and date, a dot for each color involved, and a **Step N** tag where their step went up. Choose a day in Advancement, Abilities or a pair’s fusion record to see everyone as they stood that day. Links and formatting work in milestone text. Notes indented under a milestone show under it. Anything else written in the section, like a paragraph or a subheading, shows after the list.
 - **Relationships, Linked from** and **Also mentioned in,** set a little quieter than on other pages.
@@ -131,7 +131,7 @@ Deleting or changing a milestone that later ones depend on, like the "Drank Red"
 
 The wiki doesn't hide `%%comments%%`: percent signs show as ordinary text on every page. The forms and bullet editors won't save text with `%%` in it, though, because Obsidian would hide everything after an unmatched pair. Use **Edit source** if you really want them.
 
-You can write freely in Obsidian or in the full **Edit source** page. The wiki flags problems it finds afterward. They show in a red box at the top of that character's page, as a red count beside Open items in the sidebar, and under **Needs fixing** at the top of Open items. The same box also catches milestone lines it can't read, and typos in `Colors`.
+You can write freely in Obsidian or in the full **Edit source** page. The wiki flags problems it finds afterward. They show in a box at the top of that character's page, as a warning sign beside Open items in the sidebar, and under **Needs fixing** at the top of Open items. The same box also catches milestone lines it can't read, and typos in `Colors`.
 
 ### Abilities
 
@@ -228,10 +228,11 @@ Where abilities show up:
 
 **On a day** in the sidebar shows everyone as they stood on one day of the story. It opens on the latest day anyone has a milestone or a dated ability linked to an ability note, and the address shows the day (`/day/412`), so you can bookmark one.
 
-- Use the box, slider, **Earlier event** or **Later event** to pick a day. The page waits until you’ve finished typing a day in the box. Press Enter to go straight away. A shared date is one stop. Day 0 counts, and an approximate date uses the day you wrote. Undated abilities and links without an ability note add no stops. Learning an ability can change the card without moving the chart up a step.
-- **On this day**, under the controls, says what your notes record for that exact day: milestones in your own words, and dated abilities. Choose a character’s name in an event to jump to the exact entry on their page. The ability name opens its own note. If there’s more than one event, **Show all** lists them. An ability is “learned” when they could use it that day; otherwise it only says they have it recorded, with a **Needs fixing** link if their note has a problem.
+- Use the box, slider, **Earlier event** or **Later event** to pick a day. The page waits until you’ve finished typing a day in the box. Press Enter to go straight away. A shared date is one stop. Day 0 counts, and an approximate date uses the day you wrote. Undated abilities and links without an ability note add no stops. Learning an ability can change the card without moving anyone up a step.
+- **What happened**, under the controls, says what your notes record for that exact day: milestones in your own words, and dated abilities. Choose a character’s name in an event to jump to the exact entry on their page. The ability name opens its own note. If there’s more than one event, **Show all** lists them. An ability is “learned” when they could use it that day; otherwise it only says they have it recorded, with a **Needs fixing** link if their note has a problem.
 - If a day can’t load, the message tells you which day the cards still show. **Try this day again** reads the selected day again.
-- **The chart:** one row per character, climbing as they move up the ladder and filled with the colors they’d drunk by then, the first at the bottom. Everyone shares the same day axis. The line across them is the chosen day. Drag it, or click anywhere along the rows, to move it. Hovering shows the day, that character's step and their colors. **The chart as a table** has the same steps and colors written out.
+- **Step history:** one row per character, with the step they were on that day as a bar and in words, the colors they’d drunk by then, and every day their step changed or they drank a color. It follows the slider as you drag it. Press **Name** or **Step** to sort by it.
+- **The whole climb:** the same steps as lines, for the five characters who get furthest, over every day your notes record.
 - **A card for each character:** the step they were on, a bar for each color they'd drunk by then, each pair's state that day (seasoning, capillaries, at their ceiling, fused), and the colors they've still to drink.
 - **Biggest shot:** how big their strongest single burst was that day, in the words of the `Scale` section of your magic note. It uses the bullets there whose label (before the colon) says solo, pair or triple, like `- Fused pair: a row of piers, as far as the bell carries.` A fused triple uses the triple line. A fused pair uses the pair line. A color at its soft cap uses the solo line.
 
@@ -279,13 +280,13 @@ A line that does none of these is just a limit. On a color's page, each wall lin
 
 ## Getting around and keeping your place
 
-The vault name takes you to **Overview**. **World** brings together Cast, Colors and On a day when available. **Work** groups Open items, Notes to write and Recent changes. The task count beside Open items covers unchecked boxes. The separate red count shows issues to fix. Expand **Source notes** to browse folders by filename. **New** in the top bar starts a new note (see "Making a new note" below).
+The vault name takes you to **Overview**. **World** brings together Cast, Colors and On a day when available. **Work** groups Open items, Notes to write and Recent changes. The task count beside Open items covers unchecked boxes. A warning sign there means something in your notes needs fixing. Expand **Source notes** to browse folders by filename. **New** in the top bar starts a new note (see "Making a new note" below).
 
-Use **Hide navigation** in the top bar for more room to read or edit. **Show navigation** brings the sidebar back. The wiki remembers that choice until you reload the tab. On a narrow screen, the menu opens over the page. Close it with Escape, the close button or a tap outside. Tap a title with a down arrow to see its path and follow a parent link. Opening and closing navigation keeps your drafts in place.
+The button at the top of the sidebar folds it down to a narrow strip, for more room to read or edit, and opens it again. The wiki remembers that choice until you reload the tab, and folds the sidebar by itself in a smaller window. On a phone, Overview, Cast, Colors, Abilities and On a day are along the bottom, and the menu button at the top opens everything else over the page. Close it with Escape, the close button or a tap outside. The path to each page is above it. When a path is long, press the **…** in it to see the rest. Opening and closing navigation keeps your drafts in place.
 
-The wiki starts in your device’s light or dark theme. Use **Change theme** in the top bar to switch. Your browser remembers that choice for this wiki. The interface itself is black, white and grey, so any color you see comes from your own magic system. A character’s page opens with the colors they’ve drunk, joined in order: fused colors lock together, and a color that only leads pushes its round end into the next. Colors they’ve only planned are pale. When you use the keyboard, an outline marks the focused control. A dotted underline on a wiki link can mean the note is still waiting to be written.
+The wiki starts in your device’s light or dark theme. Use **Change theme** in the top bar to switch. Your browser remembers that choice for this wiki. The interface itself is black, white and grey, so any color you see comes from your own magic system. A character’s page opens with the colors they’ve drunk, side by side in order. Colors they’ve only planned are pale. When you use the keyboard, an outline marks the focused control. A dotted underline on a wiki link can mean the note is still waiting to be written.
 
-On an ordinary note, **On this page** follows the section you’re reading. Choose a heading to jump to it. The right column holds properties, tags and links to other notes. In a narrow window, open **Note details** above the text to reach them. An embedded passage has a source link at the top. Below the note, **Linked from** and **Also mentioned in** lead back to individual passages.
+On an ordinary note, **On this page** follows the section you’re reading. Choose a heading to jump to it. The right column holds properties, tags and links to other notes. In a narrow window, open **Details and outline** above the text to reach them. An embedded passage has a source link at the top. Below the note, **Linked from** and **Also mentioned in** lead back to individual passages.
 
 Ability notes show what the ability needs above its effect. **Who uses it** lists each person’s day and version when available. When the note has warnings, check the written properties before relying on the requirements. For wide tables, scroll sideways inside the table or focus it and use the arrow keys. If the first column contains note links in a base table, those names stay in view.
 
@@ -293,7 +294,7 @@ Use Back and Forward for pages, sections, review piles and the source buttons on
 
 The day picker and the pair panel on Colors update the current address. You can bookmark it without having to step back through every movement. Hold Ctrl (Command on a Mac) when clicking a pair to open its full page in another tab. A link to a specific pair for review keeps that pair in the address until you move on.
 
-The wiki follows changes from other devices. It can wait until you close the last open form, finish with the chart or close Search before showing them. Random item keeps the card you’re working on until you act on it. The full editor checks its file separately. When a page updates, the wiki tries to keep your place, including the cursor in another open form.
+The wiki follows changes from other devices. It can wait until you close the last open form, let go of the day slider or close Search before showing them. Random item keeps the card you’re working on until you act on it. The full editor checks its file separately. When a page updates, the wiki tries to keep your place, including the cursor in another open form.
 
 Use Tab to reach a pair in the Colors grid and Enter to open its panel. Escape closes it and returns to a matching grid link, even when you opened the panel from a bookmark. If you’re editing a bullet, Escape cancels the bullet first.
 
@@ -325,7 +326,7 @@ These buttons only show on the computer running the wiki. On a phone over `--lan
 
 ### What the wiki says after a save
 
-A short message appears under the top bar. **Saved** names the file and offers **Undo**, which puts the whole file back. After that it offers **Redo**. **Not saved** gives the reason, and what you typed stays put. **We couldn’t confirm the save** means the wiki doesn’t know either way, so check the note before trying again. A failure stays until you close it or save something else. A warning about something that did save has its own box, which stays until you close it. A slow save shows **Saving…**. If the page changes under an unfinished form, a box at the top keeps your words with a **Copy text** button.
+A short message appears at the bottom of the page. **Saved** names the file and offers **Undo**, which puts the whole file back. After that it offers **Redo**. **Not saved** gives the reason, and what you typed stays put. **We couldn’t confirm the save** means the wiki doesn’t know either way, so check the note before trying again. A failure stays until you close it or save something else. A warning about something that did save has its own box, which stays until you close it. A slow save shows **Saving…**. If the page changes under an unfinished form, a box at the top keeps your words with a **Copy text** button.
 
 ### Unsaved work
 
@@ -435,7 +436,7 @@ Changing only the checkbox leaves current review notes alone, including changes 
 - **Link previews** show a note, section, color, pair or triple when you rest the pointer on its link or Tab to it in the page. Escape hides the preview. Previews stay out of the way while you edit or drag. On a touch screen, tap once to follow the link.
 - **Names link themselves:** see below.
 - **Live updates** follow changes once iCloud delivers the file. Some pages wait while you’re typing or reviewing an item. Check the latest note if the wiki reports a conflict.
-- **Overview** starts with up to five notes you’ve viewed in this browser. If none are available, it starts with recent edits. **Latest in the story** lists the last five things your notes record by day: milestones and dated abilities. Choose the day to see everyone as they stood then, or the name to jump to the entry. If something in your notes doesn’t add up, a red link above that says how many issues there are to fix. Open tasks, notes to write and recent changes are in the sidebar.
+- **Overview** starts with up to five notes you’ve viewed in this browser. If none are available, it starts with recent edits. **Latest in the story** lists the last five things your notes record by day: milestones and dated abilities. Choose the day to see everyone as they stood then, or the name to jump to the entry. If something in your notes doesn’t add up, a box above that says how many issues there are to fix. Open tasks, notes to write and recent changes are in the sidebar.
 - **The index** groups notes by type, with working notes and base tables listed separately. A property that links to a note, like `Home: "[[Harbor]]"`, is a link in the table too. The note count excludes tables. Choose a color to read about it, or open **Pairs and triples** for the full grid. On a small screen, scroll a wide table sideways to see the remaining properties.
 - **Folders, tags and properties** show matching notes with file paths and excerpts. Folders include their subfolders, and tags include nested tags. `#Harbor` and `#harbor` are one tag. Check the path when two titles are alike.
 - **Open items:** every unchecked `- [ ]` in the vault, grouped by note and section.
@@ -486,7 +487,7 @@ Day 0: 2032-03-17
 - Day 240: Act 2
 ```
 
-The date is written year-month-day. Once it’s there, real dates show next to day numbers: on milestones and abilities, in the tooltip on the On a day chart, and at the top of the On a day page, which also gives the season and the period that day falls in. A period lasts until the next one starts. Nothing in your milestones changes; they keep their day numbers.
+The date is written year-month-day. Once it’s there, real dates show next to day numbers: on milestones and abilities, and at the top of the On a day page, which also gives the season and the period that day falls in. A period lasts until the next one starts. Nothing in your milestones changes; they keep their day numbers.
 
 ### wiki/Settings
 
@@ -505,7 +506,7 @@ Keep the quotes: without them, everything after `#` is skipped. `Red d64533`, wi
 
 ## Settings
 
-These live in `config.json`, next to this file. It says where your vault is, so it stays on your computer and out of the repo. To set up a new computer, copy `config.example.json`, name the copy `config.json` and put your own vault folder in it.
+These live in `config.json`, next to this file. It says where your vault is, so it stays on your computer and out of the repo. To set up a new computer, copy `config.example.json`, name the copy `config.json` and put your own vault folder in it. Also copy the folder `public/entis` over from a computer where the wiki already works. It holds the Entis parts every page is drawn with, and isn’t in the repo.
 
 | Setting | What it does |
 | --- | --- |
@@ -548,6 +549,7 @@ Where things go when you add them:
 - **Something a page reads:** one entry in `READS` in `lib/app.js`, usually with its shape in `lib/views.js`.
 - **A page** starts with an entry in `pages()` in `public/app.js`. That entry also defines its sidebar link and highlight. See [the frontend guide](FRONTEND.md) for loading, drawing and cleaning up a page. New browser modules go directly in `public/`. Restart the server to pick up new files.
 - **Interactive panels** use Preact, with their markup written as JSX in `.jsx` files. See the character panels, On a day, Random item and Review pairs. The wiki serves Preact locally through the import map in `public/index.html`. Browsers can’t read JSX, so the wiki turns those files into JavaScript when it starts, and again when one changes. There’s nothing to run yourself: save the file and reload. If there’s a mistake in one, the wiki’s window says which file and line. Restart a running server after adding or renaming browser modules.
+- **Buttons, fields, tables and the rest** come from Entis, a set of ready-made parts whose files are in `public/entis/`. That folder is Entis’s own code, so git leaves it out. The wiki joins them into one script and one stylesheet when it starts. Use those before drawing anything by hand. [The frontend guide](FRONTEND.md) says how to add another.
 - **A piece of a magic page:** `public/world-parts.js` holds what several pages draw with. The pages themselves are in `colors.jsx`, `combo.jsx`, `cast.jsx` and `decisions.jsx`.
 - **A review status for pairs:** one line in `PAIR_STATUSES` in `lib/noteshape.js`. The review page, Open items and the grid's legend all read from it.
 - **A new shape in the notes:** `lib/noteshape.js` is the only place that knows how notes are laid out. Reading and changing both use it, so anything hidden from one is hidden from the other.

@@ -118,16 +118,18 @@ test('every script the page loads is served as a script', async () => {
 
 test('everything the scripts import from each other exists', async () => {
   const folder = new URL('../public/', import.meta.url);
+  // The Entis parts are served as one script, which public/entis/index.ts names the parts of.
+  const entis = 'entis/index.js';
   const files = (await readdir(folder)).filter((f) => /\.jsx?$/.test(f));
   // Imports name the address a script is served at, which for a .jsx file ends in .js.
-  const fileAt = new Map(files.map((f) => [f.replace(/x$/, ''), f]));
+  const fileAt = new Map([...files.map((f) => [f.replace(/x$/, ''), f]), [entis, 'entis/index.ts']]);
   const read = (name) => readFile(new URL(name, folder), 'utf8');
   for (const name of files) {
     const text = await read(name);
     for (const [, list, target] of text.matchAll(/import \{([^}]*)\} from '\.\/([^']+)'/g)) {
       assert.ok(fileAt.has(target), `${name} imports ${target}`);
       const other = await read(fileAt.get(target));
-      const exported = other.match(/export (?:async )?(?:const|let|function|class) ([\w$]+)|export \{ ([\w$]+) \}/g) ?? [];
+      const exported = target === entis ? [...other.matchAll(/export \{([^}]*)\}/g)].map(([, names]) => names.replaceAll(',', ' ').replace(/\s+/g, ' ')) : other.match(/export (?:async )?(?:const|let|function|class) ([\w$]+)|export \{ ([\w$]+) \}/g) ?? [];
       for (const specifier of list.split(',').map((w) => w.trim()).filter(Boolean)) {
         const [word] = specifier.split(/\s+as\s+/);
         assert.ok(exported.some((e) => e.split(' ').includes(word)), `${name} imports ${word} from ${target}`);

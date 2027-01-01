@@ -1,6 +1,6 @@
 // One router for string templates, DOM editors and Preact. Loaders return
 // synchronous view factories. Only the winning factory touches the document.
-import { $, api, folderCrumbs, main, noteUrl, setPage, storeText, toast } from './shared.js';
+import { api, folderCrumbs, frame as around, main, noteUrl, setPage, toast } from './shared.js';
 import { alreadyHave, connect, index, isSaving, isSubmitting, leavePage, loadNote, modelRead, notesById, readTasks, refreshData, validStamp, validSummary, world } from './data.js';
 import { addressOf, disposeAll, matchPage, navigation } from './navigation.js';
 import { positionPage, rememberPosition } from './position.js';
@@ -12,15 +12,16 @@ import { missingReviews, viewReview } from './review.js';
 import { editorNoticeChange, hasUnsavedChanges, isEditing, loadEditor } from './editor.js';
 import { viewArchive, viewPick } from './triage.js';
 import { viewNew } from './new-note.js';
-import { closeDrawer, initSidebar, markCurrent, renderSidebar } from './sidebar.js';
-import { initPalette, paletteIsOpen, rememberNote } from './palette.js';
+import { drawFrame, initFrame, markCurrent, setNotice } from './frame.js';
+import { initPalette, openPalette, paletteIsOpen, rememberNote } from './palette.js';
 import { hidePreview, initPreview } from './preview.js';
 
 import { viewCast } from './cast.js';
+import { viewAbilities } from './abilities-page.js';
 import { viewColor, viewColors } from './colors.js';
 import { comboPreview, reviewCard, viewCombo } from './combo.js';
 import { needsFixingItems } from './world-parts.js';
-import { viewChanges, viewHome, viewList, viewMissing, viewNote, viewOpenItems, viewWanted } from './pages.js';
+import { viewChanges, viewHome, viewList, viewMissing, viewNotFound, viewNote, viewOpenItems, viewWanted } from './pages.js';
 
 /** @typedef {import('./navigation.js').Scope} Scope */
 /** @typedef {import('./navigation.js').View} View */
@@ -32,21 +33,15 @@ import { viewChanges, viewHome, viewList, viewMissing, viewNote, viewOpenItems, 
 
 const hasMagic = () => Boolean(world.magic);
 
-/** @returns {View} */
-function notFound() {
-  setPage('Not found', [{ label: 'Not found' }]);
-  return { html: '<p class="message">That page doesn’t exist. <a href="/">Back to the overview</a>.</p>' };
-}
-
 /** @returns {Page[]} */
 function pages() {
   /** @param {Scope} scope @param {string} rest @returns {Promise<Mount>} */
   async function list({ address, signal }, rest) {
     const [type, key, value] = address.parts ?? [];
-    if (!key || (type !== 'tag' && type !== 'folder' && type !== 'browse')) return notFound;
+    if (!key || (type !== 'tag' && type !== 'folder' && type !== 'browse')) return viewNotFound;
     const query = new URLSearchParams();
     if (type === 'browse') {
-      if (!value) return notFound;
+      if (!value) return viewNotFound;
       query.set('key', key);
       query.set('value', value);
     } else query.set(type, rest);
@@ -68,7 +63,7 @@ function pages() {
   /** @param {Scope} scope @param {string} key @returns {Promise<Mount>} */
   async function detail({ address, signal }, key) {
     const { ok, body, status } = await modelRead('/api/passages?key=' + encodeURIComponent(key), signal);
-    if (status === 404) return notFound;
+    if (status === 404) return viewNotFound;
     const { elsewhere } = body;
     if (!ok || !Array.isArray(elsewhere) || !elsewhere.every(p => typeof p?.html === 'string' && typeof p.from?.id === 'string')) throw Error('Incomplete passages');
     const view = address.path.startsWith('/combo/') ? viewCombo : viewColor;
@@ -81,7 +76,8 @@ function pages() {
     { prefix: '/colors/', side: 'colors', when: hasMagic, load: detail },
     { prefix: '/combo/', side: 'colors', when: hasMagic, load: detail },
     { path: '/cast', side: 'cast', link: { label: 'Cast', group: 'World', order: 1, show: () => world.cast.people.length > 0 }, load: () => viewCast },
-    { path: '/day', side: 'day', when: hasMagic, link: { label: 'On a day', group: 'World', order: 3, show: () => !!world.magic?.people.length }, load: scope => loadDay('', scope) },
+    { path: '/abilities', side: 'abilities', when: hasMagic, link: { label: 'Abilities', group: 'World', order: 3, show: () => !!world.magic?.abilities.length }, load: () => viewAbilities },
+    { path: '/day', side: 'day', when: hasMagic, link: { label: 'On a day', group: 'World', order: 4, show: () => !!world.magic?.people.length }, load: scope => loadDay('', scope) },
     { prefix: '/day/', side: 'day', when: hasMagic, load: (scope, rest) => loadDay(rest, scope) },
     { path: '/open', side: 'open',
       link: { label: 'Open items', group: 'Work', order: 1, count: () => index.openTaskCount, unit: 'task', alert: () => needsFixingItems(world.magic).count },
@@ -144,7 +140,9 @@ addEventListener('beforeunload', e => {
 
 function start() {
   const routes = pages();
-  const warning = $('#read-error');
+  /** Says above the page that the notes couldn’t be read again, or takes that away. @param {boolean} wrong */
+  const warn = wrong => setNotice('read-error', wrong
+    ? { tone: 'warning', title: 'The wiki couldn’t refresh', text: 'Check that the server is running.', retry: true } : null);
   /** @type {AbortController | undefined} */
   let loading;
   /** @type {Cleanup[]} */
@@ -153,7 +151,7 @@ function start() {
   let active;
   let deferred = false;
   let frame = 0;
-  const nav = navigation({ allow: okToLeave, enter, anchor: y => { closeDrawer(); positionPage(y); } });
+  const nav = navigation({ allow: okToLeave, enter, anchor: y => positionPage(y) });
 
   // The visible card is an intentional stable review session. Its next
   // action reads the fresh task list. Source checks the actual file in place.
@@ -182,7 +180,6 @@ function start() {
     disposeAll(mounted, true);
     active = undefined;
     hidePreview();
-    closeDrawer();
     setPage('Loading…', []);
     main.replaceChildren();
     main.textContent = 'Loading…';
@@ -225,7 +222,7 @@ function start() {
       deferred = false;
       const page = matchPage(routes, address);
       const rest = address.parts?.slice(1).join('/') ?? '';
-      const mount = page && (!page.when || page.when()) ? await page.load(scope, rest) : notFound;
+      const mount = page && (!page.when || page.when()) ? await page.load(scope, rest) : viewNotFound;
       if (signal.aborted) return;
       // A form, gesture or new local URL may have appeared during this read.
       const moved = address.path !== location.pathname || address.params.toString() !== new URLSearchParams(location.search).toString();
@@ -238,7 +235,7 @@ function start() {
       hidePreview();
       const cleaned = disposeAll(mounted, false);
       mounted = resources;
-      const view = mount() ?? notFound();
+      const view = mount() ?? viewNotFound();
       active = view;
       if (view.cleanup) scope.dispose(view.cleanup);
       if (view.html !== undefined) main.innerHTML = view.html;
@@ -250,17 +247,17 @@ function start() {
       document.title += ' · ' + (document.title === index.vaultName ? 'Lore Ledger' : index.vaultName);
       if (reposition) reposition();
       else positionPage(restore);
-      warning.hidden = cleaned;
+      warn(!cleaned);
       return cleaned;
     } catch (error) {
       if (signal.aborted) return;
       console.error(error);
-      warning.hidden = false;
+      warn(true);
       if (entering || replacing) {
         disposeAll(mounted, false);
         active = undefined;
         setPage('Couldn’t load', [{ label: 'Couldn’t load' }]);
-        main.innerHTML = '<p class="message">The wiki couldn’t load that page. <a href="/">Back to the overview</a>.</p>';
+        main.innerHTML = '<p class="gu-copytext">The wiki couldn’t load that page. <a class="gu-link" href="/">Back to the overview</a>.</p>';
         recoverDrafts([...pageDrafts(), ...(world ? missingReviews() : [])]);
       }
       return false;
@@ -285,29 +282,23 @@ function start() {
     }
     try {
       await refreshData(change);
-      if (!$('#toast').hidden || busy() || isEditing() || !Array.isArray(change.changed)) return;
+      if (around.talking() || busy() || isEditing() || !Array.isArray(change.changed)) return;
       const names = change.changed.map(id => notesById.get(id)?.title).filter(name => name !== undefined);
       if (names.length > 1) toast(names.length + ' notes updated');
       else if (names[0]) toast(names[0] + ' updated');
       else if (change.removed?.length) toast('The vault changed');
-    } catch { warning.hidden = false; }
+    } catch { warn(true); }
   }
 
   connect({
-    readFailed: () => { warning.hidden = false; },
+    readFailed: () => warn(true),
     afterLoad() {
-      $('#demo-badge').hidden = !index.demo;
-      $('#reader-status').hidden = index.canEdit;
-      $('#new-btn').hidden = !index.canEdit;
       hidePreview();
-      const unavailable = $('#read-warnings');
       const paths = index.readErrors.map(error => error.path);
       const more = paths.length > 3 ? ' and ' + (paths.length - 3) + ' more' : '';
-      unavailable.hidden = !paths.length;
-      unavailable.textContent = paths.length
-        ? 'Some notes may be missing or out of date. The wiki will keep checking. Couldn’t read ' + paths.slice(0, 3).join(', ') + more
-        : '';
-      renderSidebar();
+      setNotice('read-warnings', paths.length ? { tone: 'warning', title: 'Some notes may be missing or out of date',
+        text: 'The wiki will keep checking. Couldn’t read ' + paths.slice(0, 3).join(', ') + more } : null);
+      drawFrame();
       deferred = true;
       resume();
     },
@@ -322,9 +313,9 @@ function start() {
       resume();
     },
   });
-  initSidebar(routes);
+  initFrame({ routes, navigate: nav.go, find: openPalette });
   initPreview(comboPreview, () => isEditing() || isSaving() || paletteIsOpen() ||
-    pageDrafts().length > 0 || !!main.querySelector('.edit-mode-on, textarea:is(:focus, [data-draft])'));
+    pageDrafts().length > 0 || !!main.querySelector('.edit-mode-on, [data-draft] textarea, textarea:is(:focus, [data-draft])'));
   initPalette(nav.go);
   onDraftClose(resume);
   for (const event of ['focusout', 'pointerup', 'pointercancel', 'lostpointercapture', 'close']) {
@@ -339,13 +330,13 @@ function start() {
       if (isEditing()) {
         deferred = false;
         await editorNoticeChange();
-        warning.hidden = true;
+        warn(false);
       } else if (!active?.busy?.() && !paletteIsOpen() && !isSaving()) await draw('retry');
       else {
         deferred = true;
         resume();
       }
-    } catch { warning.hidden = false; }
+    } catch { warn(true); }
   });
 
   followChanges(data => {
@@ -355,7 +346,7 @@ function start() {
       // The browser tests wait for this: a shared worker's connection isn't visible from the page.
       document.documentElement.dataset.live = '';
       void changed(change);
-    } catch { warning.hidden = false; }
+    } catch { warn(true); }
   });
   enter();
 }
@@ -414,12 +405,4 @@ function followChanges(receive) {
   start();
 }
 
-/* ---------- chrome ---------- */
-$('#theme-btn').addEventListener('click', () => {
-  const root = document.documentElement;
-  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-  const next = dark ? 'light' : 'dark';
-  root.dataset.theme = next;
-  storeText('wiki-theme', next);
-});
 start();

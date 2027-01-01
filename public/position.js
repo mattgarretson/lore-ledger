@@ -1,27 +1,51 @@
 import { main } from './shared.js';
 import { addressOf } from './navigation.js';
 
+/** Hand the keyboard to a part's own heading. Entis draws it, so it's only made focusable here.
+ * @param {Element | null} panel */
+export function focusHeading(panel) {
+  const heading = panel?.querySelector('.gu-pane__head :is(h2, h3)');
+  if (!(heading instanceof HTMLElement)) return;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
+
+/** What a field is called on screen. @param {Element} el */
+const labelOf = (el) => (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement
+  ? el.labels?.[0]?.textContent?.trim() : undefined);
+
+/** Tables that scroll sideways, each by its name. */
+const scrollers = () => [...main.querySelectorAll('.table-scroll[aria-label], .gu-table__scroll[aria-labelledby]')].map((el) => ({
+  el, label: el.getAttribute('aria-label') ?? document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent,
+}));
+
+/** The address of a heading, as a link to it has it. @param {string} id */
+const hashOf = (id) => '#' + encodeURIComponent(id);
+
 /** @param {number} [restore] */
 export function positionPage(restore) {
   const { hash } = addressOf(new URL(location.href));
   const el = hash && (document.getElementById(hash) || document.getElementById(encodeURIComponent(hash)));
   if (el) {
+    const own = el.querySelector(':scope > details');
+    if (own instanceof HTMLDetailsElement && el.matches('[data-fold]')) own.open = true;
     for (let parent = el.closest('details'); parent; parent = parent.parentElement?.closest('details') ?? null) parent.open = true;
   }
   if (restore !== undefined || !el) return scrollTo(0, restore ?? 0);
-  if (el.matches('.adv-list > li')) {
-    el.tabIndex = -1;
-    el.focus({ preventScroll: true });
-    el.scrollIntoView({ block: 'center' });
+  const row = el.matches('[data-entry]') && el.closest('li');
+  if (row) {
+    row.tabIndex = -1;
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: 'center' });
     return;
   }
   if (el === main) main.focus({ preventScroll: true });
   el.scrollIntoView();
-  if (el.closest('.source-page .prose') && document.activeElement?.getAttribute('data-outline') === el.id) {
+  if (el.closest('.source-page .prose') && document.activeElement?.closest('.outline a')?.getAttribute('href') === hashOf(el.id)) {
     el.tabIndex = -1;
     el.focus({ preventScroll: true });
   }
-  if (el.closest('.prose, .hub')) {
+  if (el.closest('.prose, .part')) {
     el.classList.remove('flash');
     void el.offsetWidth;
     el.classList.add('flash');
@@ -34,10 +58,10 @@ function control(el) {
   const draft = el.closest('[data-draft]')?.getAttribute('data-draft');
   // A color button's label changes with what it saved, so it's known by the color and whose it is.
   const attrs = ['name', el.matches('[data-set-color]') ? 'data-set-color' : 'aria-label',
-    'data-decide-color', 'data-set-color', 'data-for', 'data-filter', 'data-swap-colors', 'data-include', 'data-view-choice'];
+    'data-set-color', 'data-for', 'data-filter', 'data-swap-colors', 'data-include', 'data-view-choice'];
   if (draft && el.closest('.stranded')) return null;
-  if (!draft && !el.matches('.cast-details,[data-set-color],[data-swap-colors],[data-filter],[data-pair-close],[data-include],[data-view-choice]')) return null;
-  return JSON.stringify([draft, el.tagName, el.getAttribute('type'), el.closest('label')?.firstChild?.textContent?.trim(),
+  if (!draft && !el.matches('.cast-details,[data-set-color],[data-swap-colors],[data-filter],[data-include],[data-view-choice]')) return null;
+  return JSON.stringify([draft, el.tagName, el.getAttribute('type'), labelOf(el),
     ...attrs.map(a => el.getAttribute(a))]);
 }
 
@@ -48,7 +72,7 @@ export function rememberPosition() {
   const key = active && main.contains(active) ? control(active) : null;
   // A submitting form is inert. If it retires and nothing else took focus,
   // keep the keyboard in the same panel without guessing a new row identity.
-  const submitting = active === document.body && main.querySelector('.adv-form[inert]');
+  const submitting = active === document.body && main.querySelector('.entry-form[inert]');
   const panelSelector = submitting && (submitting.closest('[data-abilities]') ? '[data-abilities]' : '[data-advancement]');
   const text = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement ? active : null;
   const start = text?.selectionStart, end = text?.selectionEnd, direction = text?.selectionDirection;
@@ -58,8 +82,7 @@ export function rememberPosition() {
   // Inside the pair panel, a link or button is known by where it goes or what it says.
   const named = (/** @type {Element} */ el) => el.getAttribute('href') ?? el.textContent;
   const inPanel = panel && active && panel.contains(active) && !key ? named(active) : null;
-  const panned = [...main.querySelectorAll('.table-scroll[aria-label]')]
-    .map((el) => ({ label: el.getAttribute('aria-label'), left: el.scrollLeft, top: el.scrollTop }));
+  const panned = scrollers().map(({ el, label }) => ({ label, left: el.scrollLeft, top: el.scrollTop }));
   const expanded = new Set([...main.querySelectorAll('.cast-details[aria-expanded="true"]')].map(el => el.getAttribute('data-for')));
   const rail = main.querySelector('.rail');
   const railTop = rail?.scrollTop ?? 0;
@@ -77,8 +100,8 @@ export function rememberPosition() {
     for (const el of main.querySelectorAll('.cast-details')) {
       if (expanded.has(el.getAttribute('data-for'))) el.setAttribute('aria-expanded', 'true');
     }
-    for (const el of main.querySelectorAll('.table-scroll[aria-label]')) {
-      const prior = panned.find((x) => x.label === el.getAttribute('aria-label'));
+    for (const { el, label } of scrollers()) {
+      const prior = panned.find((x) => x.label === label);
       if (prior) {
         el.scrollLeft = prior.left;
         el.scrollTop = prior.top;
@@ -92,13 +115,19 @@ export function rememberPosition() {
     if (nextRail) {
       for (const details of nextRail.querySelectorAll('details')) {
         const prior = disclosures.find(([name]) => name === details.className);
-        if (prior) details.open = !!prior[1];
+        if (!prior) continue;
+        // It was already open, so it doesn't glide open again. Nothing inside can take the keyboard while it does.
+        details.classList.add('at-once');
+        details.open = !!prior[1];
+        requestAnimationFrame(() => requestAnimationFrame(() => details.classList.remove('at-once')));
       }
       nextRail.scrollTop = railTop;
       if (railFocus && document.activeElement === document.body) {
         const next = [...nextRail.querySelectorAll('a, summary')].find(el =>
           (el.getAttribute('href') ?? el.closest('details')?.className) === railFocus);
-        if (next instanceof HTMLElement) next.focus({ preventScroll: true });
+        if (next instanceof HTMLElement) {
+          next.focus({ preventScroll: true });
+        }
       }
     }
     if (key && document.activeElement === document.body) {
@@ -113,10 +142,7 @@ export function rememberPosition() {
         }
       }
     }
-    if (panelSelector && document.activeElement === document.body) {
-      const title = main.querySelector(panelSelector + ' .panel-head');
-      if (title instanceof HTMLElement) title.focus({ preventScroll: true });
-    }
+    if (panelSelector && document.activeElement === document.body) focusHeading(main.querySelector(panelSelector));
     const heading = visible && document.getElementById(visible.id);
     scrollTo(0, heading ? scrollY + heading.getBoundingClientRect().top - offset : y);
   };

@@ -28,12 +28,13 @@ npm run demo                               # practice wiki; demo:reset after Ctr
 ```
 
 - `--test-name-pattern` without a file hangs for minutes. Passing a directory fails.
-- `lib/app.js` lists `public/` once at startup: **restart the server after adding or renaming a file there**. Subfolders of `public/` aren't served. Changing a file only needs a reload.
+- `lib/app.js` lists `public/` once at startup: **restart the server after adding or renaming a file there**. Subfolders of `public/` aren't served, apart from the joined Entis files. Changing a file only needs a reload.
 
 ## Stack
 
-- Node ≥24 ES modules. No bundler, linter or formatter. The one build step is `lib/client.js`: the server turns each `public/*.jsx` into JavaScript with `esbuild` when it starts, keeps it in memory, and builds a changed file again on the next request. Server: `markdown-it` (+ footnote, mark) and `yaml`. Browser: `preact` with JSX, served from fixed `/vendor/` paths via the import map in `index.html`.
+- Node ≥24 ES modules. No bundler, linter or formatter. The one build step is `lib/client.js`: the server turns each `public/*.jsx` into JavaScript with `esbuild` when it starts, keeps it in memory, and builds a changed file again on the next request. It also joins `public/entis/index.ts` into `/entis/index.js` and `/entis/index.css`. Server: `markdown-it` (+ footnote, mark) and `yaml`. Browser: `preact` with JSX, served from fixed `/vendor/` paths via the import map in `index.html`.
 - A browser file with markup ends in `.jsx` and is served, and imported, as `.js`: `import { Fold } from './components.js'`. Use `class` and `for`, not `className`.
+- **Everything on screen is a real Entis component** from `public/entis/`, imported from `./entis/index.js`. Never hand-draw a lookalike. Use `onChange`, never `onInput`, on its text fields, and `className` on its parts. See “Entis parts” in FRONTEND.md.
 - TypeScript checks JSDoc only (`noEmit`, `strict`) for server and every browser module. Shared shapes go in `lib/types.js`. No suppressions or relaxed strictness. Runtime checks at JSON boundaries.
 
 ## Architecture map
@@ -43,7 +44,7 @@ npm run demo                               # practice wiki; demo:reset after Ctr
 - `lib/magic.js` (colors, pairs, triples, people), `lib/ladder.js` (advancement milestones, `stateOn`, `checkAdvancement`; its rules are in `public/ladder-rules.js`, shared with the milestone form), `lib/abilities.js`, `lib/walls.js` (wall-line grammar), `lib/cast.js` (relationships), `lib/wikidata.js` (`wiki/Settings`, `wiki/Calendar`; these notes are settings, not story).
 - `lib/watcher.js`: `fs.watch` runs in a forked child (it can crash the process on Windows), backed by a 10 s poll for iCloud.
 - Writes: `public/data.js` `save()` → PUT → `lib/app.js` → `ACTIONS` in `lib/actions.js` → `lib/edits.js` → `Vault.editFile`. History and Undo live in the vault's `.wiki-history`.
-- Client: `public/app.js` `pages()` is the route table. See FRONTEND.md.
+- Client: `public/app.js` `pages()` is the route table, and `public/frame.jsx` draws the sidebar, top bar and messages around the page. See FRONTEND.md.
 
 ## Rules for writing to notes
 

@@ -8,3 +8,7 @@ node_modules/
 /test-results/
 /playwright-report/
 /benchmark-results/
+# Layouts drawn to pick from, not part of the wiki.
+/entis/
+# The Entis parts the wiki draws with. They're Entis's own code, so they stay out of this public repo.
+/public/entis/

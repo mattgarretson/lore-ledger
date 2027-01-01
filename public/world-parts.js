@@ -1,6 +1,6 @@
-// Pieces the pages built from the notes as data all draw with: links, chips and lists you can
-// change in place. Nothing here is a page of its own.
-import { bulletMenu, bulletTool, esc, encPath, noteUrl } from './shared.js';
+// What the pages built from the notes as data all need to know: finding colors and combos, saying
+// where something was written, and which list a line belongs to. Nothing here is a page of its own.
+import { esc, encPath, noteUrl } from './shared.js';
 import { world } from './data.js';
 import { shortDate } from './calendar.js';
 
@@ -17,24 +17,6 @@ function magicData() {
 /** @param {string} name */
 export const hex = (name) => magicData().hexes[name];
 
-/**
- * Colors drawn as one shape, as a CSS background. Where two are fused they interlock evenly.
- * Before that the one drunk first leads, so its round end pushes into the next.
- * @param {(string | undefined)[]} colors  left to right. One the settings don’t know is grey.
- * @param {('fused'|'leads')[]} [joins]  one for each place two colors meet
- */
-export function joined(colors, joins = []) {
-  const known = colors.map(c => c ?? 'var(--surface)');
-  if (known.length < 2) return known[0] ?? 'transparent';
-  const wide = 60;
-  const circle = (/** @type {string | undefined} */ color, /** @type {number} */ at, /** @type {number} */ top, /** @type {number} */ tall) =>
-    `radial-gradient(circle closest-side, ${color} calc(100% - .5px), transparent) ${((at - wide / 2) / (100 - wide)) * 100}% ${top}% / ${wide}% ${tall}% no-repeat`;
-  const part = 100 / known.length;
-  const seams = known.slice(1).flatMap((right, i) => (joins[i] === 'leads'
-    ? [circle(known[i], part * (i + 1), 50, 100)]
-    : [circle(known[i], part * (i + 1), 0, 50), circle(right, part * (i + 1), 100, 50)]));
-  return [...seams, `linear-gradient(90deg, ${known.map((c, i) => `${c} ${part * i}% ${part * (i + 1)}%`).join(', ')})`].join(', ');
-}
 /** @param {string} k */
 export const pairByKey = (k) => magicData().pairs.find((p) => p.key === k);
 /** @param {string} k */
@@ -43,12 +25,6 @@ export const tripleByKey = (k) => magicData().triples.find((t) => t.key === k);
 export const colorByKey = (k) => magicData().colors.find((c) => c.key === k);
 /** @param {string[]} list */
 export const keyOf = (list) => [...list].sort((a, b) => magicData().names.indexOf(a) - magicData().names.indexOf(b)).join('+').toLowerCase();
-
-/** @param {string} name */
-export const chip = (name) => `<a class="hue-link" href="/colors/${name.toLowerCase()}" data-color="${esc(name.toLowerCase())}">${hue(name)}</a>`;
-
-/** @param {string} name */
-export const hue = (name) => `<span class="hue" style="--c:${esc(hex(name))}">${esc(name)}</span>`;
 
 /** @param {string} key */
 const statusOf = (key) => magicData().statuses.find((s) => s.key === key);
@@ -85,10 +61,9 @@ export function listTarget(list) {
   return JSON.stringify(list.kind === 'triple' ? { ...list, id: triple?.id, section: triple?.section }
     : { ...list, id: magicData().system?.id });
 }
-export const bulletTools = ({ edit = 'Edit', remove = true } = {}) =>
-  world.canEdit
-    ? bulletMenu(bulletTool('data-bullet-edit', edit) + (remove ? bulletTool('data-bullet-remove', 'Delete') : ''))
-    : '';
+/** Room for a line's own menu. inline-edit.jsx puts the menu itself there. @param {{ edit?: string, remove?: boolean }} [options] */
+export const bulletTools = ({ edit = 'Edit', remove = true } = {}) => (world.canEdit
+  ? `<span class="bullet-tools" data-tools="${esc(JSON.stringify({ question: 'Delete it from the note?', actions: [['edit', edit], ...(remove ? [['remove', 'Delete']] : [])] }))}"></span>` : '');
 
 /**
  * How far along someone is with a color, pair or triple, furthest first. What each stage means
@@ -108,35 +83,28 @@ export function stepName(now) {
   return magicData().ladder.steps[now.step - 1] ?? `Step ${now.step}`;
 }
 
-/** Accept and reject for one pitched idea. Rejecting deletes your words, so it asks twice. */
+/** Room for the answer to one pitched idea, which inline-edit.jsx draws. */
 /** @param {import('../lib/types.js').Pitch} p */
-export function pitchButtons(p) {
-  if (!world.canEdit) return '';
-  return `<span class="pitch-actions" data-pitch data-id="${esc(p.from.id)}" data-section="${esc(p.color)}" data-raw="${esc(p.raw)}" data-clause="${esc(p.clause)}">
-    <button type="button" class="pitch-button is-accept" data-pitch-accept>Accept</button>
-    <button type="button" class="pitch-button" data-pitch-reject>Reject</button>
-  </span>`;
-}
+export const pitchButtons = (p) => (world.canEdit
+  ? `<span class="pitch" data-pitch data-id="${esc(p.from.id)}" data-section="${esc(p.color)}" data-raw="${esc(p.raw)}" data-clause="${esc(p.clause)}"></span>` : '');
 
-/** @param {import('../lib/types.js').ComboBrief} x */
-export const comboLink = (x) => `<a href="/combo/${esc(x.key)}" data-combo="${esc(x.key)}">${esc(x.name)}</a>`;
 /* ---------- abilities ---------- */
 
-/** What an ability needs, in words, with links to the colors or the combo. */
-/** @param {import('../lib/types.js').Ability} a */
-export function abilityNeeds(a) {
+/** What an ability needs, in words, around the colors and the combo that get links of their own.
+ * @param {import('../lib/types.js').Ability} a
+ * @returns {{ lead?: string, colors: string[], combo?: import('../lib/types.js').ComboBrief, after?: string, other?: string }} */
+export function needsInWords(a) {
   const first = a.colors[0];
-  if (!first) return 'No colors listed yet';
-  if (a.needs === 'solo') return `${chip(first)} alone`;
+  if (!first) return { lead: 'No colors listed yet', colors: [] };
+  if (a.needs === 'solo') return { colors: [first], after: 'alone' };
   if (a.needs === 'seasoning') {
     const lead = a.ledBy ?? first;
     const other = a.colors.find((c) => c !== lead);
     // Its note may list only one color; that's warned about on the note, and must not break the page.
-    return other ? `${chip(lead)} leading, seasoned with ${chip(other)}` : `${chip(lead)} leading, seasoned with a second color not listed yet`;
+    return other ? { colors: [lead], after: 'leading, seasoned with', other } : { colors: [lead], after: 'leading, seasoned with a second color not listed yet' };
   }
   const combo = a.colors.length === 2 ? pairByKey(a.key) : tripleByKey(a.key);
-  const colors = a.colors.map(chip).join('/');
-  return combo ? `Fused, ${comboLink(combo)} (${colors})` : `Fused, ${colors}`;
+  return { lead: 'Fused,', colors: a.colors, combo };
 }
 
 /** The day an ability was picked up, as written. */
@@ -155,9 +123,6 @@ export const byTheme = (list) => [
   { theme: '', list: list.filter((a) => !a.themes.length) },
 ].filter((group) => group.list.length > 0);
 
-/** Colors joined up, as in Red + Blue, each one a link to its page. */
-/** @param {string[]} colors */
-export const chips = (colors) => colors.map(chip).join('<span class="plus">+</span>');
 /** How many have drunk a color, and how many more are planned to. */
 /** @param {Magic['colors'][number]} c */
 export const heldBy = (c) => {

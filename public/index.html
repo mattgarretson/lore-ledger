@@ -23,64 +23,16 @@
   </script>
   <link rel="preload" href="/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/entis/index.css">
   <link rel="stylesheet" href="/style.css">
 </head>
-<body>
+<body class="gu-root">
   <a class="skip" href="#main">Skip to content</a>
-  <div class="shell">
-    <div id="nav-frame">
-      <nav id="sidebar" class="sidebar" aria-label="Notes"></nav>
-    </div>
-    <div class="scrim" id="scrim"></div>
-    <div class="workspace">
-      <header class="topbar">
-        <button class="icon-btn" type="button" id="menu-btn" aria-controls="sidebar" aria-label="Show navigation" aria-expanded="false">
-          <svg class="rail-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M8 3v14"/></svg>
-          <svg class="menu-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg>
-        </button>
-        <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
-        <strong id="demo-badge" hidden>DEMO</strong>
-        <a class="new-btn" id="new-btn" href="/new" title="New note" hidden>
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg><span>New</span>
-        </a>
-        <button class="search-btn" id="search-btn" type="button" aria-label="Search" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.8 3.8"/></svg>
-          <span>Search</span><kbd>Ctrl K</kbd>
-        </button>
-        <button class="icon-btn" id="theme-btn" aria-label="Change theme" title="Change theme">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path class="fill" d="M10 3.5a6.5 6.5 0 0 1 0 13z"/></svg>
-        </button>
-      </header>
-      <div id="read-warnings" class="warning" role="status" hidden></div>
-      <div id="read-error" class="warning" role="status" hidden>
-        The wiki couldn’t refresh. Check that the server is running.
-        <button type="button" class="button-plain" data-retry>Try again</button>
-      </div>
-      <div class="toasts">
-        <div id="save-warning" class="toast is-warning" role="alert" hidden></div>
-        <div id="toast" class="toast" role="status" hidden></div>
-      </div>
-      <div id="reader-status" hidden>Read only</div>
-      <main id="main" tabindex="-1"><p class="message">Loading…</p></main>
-    </div>
-  </div>
-
-  <dialog id="palette" class="palette" aria-label="Search">
-    <div class="palette-input">
-      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.8 3.8"/></svg>
-      <input id="palette-q" type="text" placeholder="Search the vault" autocomplete="off" spellcheck="false" autofocus enterkeyhint="go"
-             role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="palette-list" aria-label="Search the vault">
-      <button class="icon-btn palette-close" type="button" aria-label="Close search" title="Close search">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
-      </button>
-    </div>
-    <div id="palette-list" class="palette-list" role="listbox" aria-label="Search results"></div>
-    <div class="palette-empty" role="status"></div>
-    <button class="button-plain palette-retry" type="button" hidden>Try again</button>
-    <div class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div>
-  </dialog>
-
-  <div id="preview" class="preview" role="tooltip" hidden></div>
+  <!-- frame.jsx draws the sidebar and the top bar here, and moves the page inside them. -->
+  <div id="frame"></div>
+  <div id="main" tabindex="-1">Loading…</div>
+  <div id="palette"></div>
+  <div id="preview" role="tooltip" hidden></div>
 
   <script type="module" src="/app.js"></script>
 </body>

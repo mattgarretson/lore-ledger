@@ -1,5 +1,5 @@
 import { rename, writeFile } from 'node:fs/promises';
-import { test, expect, quay, button, link, heading, openLive, put } from './fixtures.js';
+import { test, expect, quay, button, link, openLive, put, message } from './fixtures.js';
 
 /** @param {import('@playwright/test').Page} page */
 const editor = page => page.getByRole('textbox', { name: 'Text of Bell Quay' });
@@ -29,7 +29,7 @@ test('keyboard save renders, publishes one backup, and Recent changes undoes and
   await put(page, 'undo', () => undo(page).click());
   await expect(redo(page)).toBeVisible();
   await expect(undo(page)).toHaveCount(0);
-  await expect(page.locator('.archive-foot')).toContainText('Undone just now');
+  await expect(page.locator('.changes')).toContainText('undone just now');
   expect(await wiki.read(quay)).toBe(original);
   await put(page, 'undo', () => redo(page).click());
   await expect(undo(page)).toBeVisible();
@@ -47,7 +47,7 @@ test('a stale Recent changes page cannot undo a phone edit', async ({ page, wiki
   const phone = await wiki.outside(quay, text => text + ' Plus a new paragraph.', false);
   await put(page, 'undo', () => undo(page).click(), 409);
   await expect(undo(page)).toHaveCount(0);
-  await expect(page.locator('#toast')).toContainText('Not undone. That note has changed since');
+  await expect(message(page)).toContainText('Not undone. That note has changed since');
   expect(await wiki.read(quay)).toBe(phone);
   expect(await wiki.history()).toHaveLength(1);
 });
@@ -61,7 +61,7 @@ test('a stale Recent changes page cannot redo over a phone edit', async ({ page,
   await expect(redo(page)).toBeVisible();
   const phone = await wiki.outside(quay, text => text + ' Plus a new paragraph.', false);
   await put(page, 'undo', () => redo(page).click(), 409);
-  await expect(page.locator('#toast')).toContainText('Not redone. That note has changed since');
+  await expect(message(page)).toContainText('Not redone. That note has changed since');
   await expect(page.locator('.no-undo')).toHaveText('Can’t be redone now');
   expect(await wiki.read(quay)).toBe(phone);
 });
@@ -75,7 +75,7 @@ test('two tabs follow clean changes, keep drafts, and recheck the version chosen
   await second.goto('/edit/' + quay);
   await editor(second).fill('Second tide');
   await put(second, 'source', () => save(second).click());
-  await expect(heading(page, /changed somewhere else/)).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'changed somewhere else' })).toBeVisible();
   await expect(editor(page)).toHaveValue('Draft');
   // Both versions show at once, side by side, with the choices after them.
   const other = page.getByLabel('The other version of this note');
@@ -148,7 +148,7 @@ test('a renamed source disables saves, retains copyable text and guards navigati
   const file = wiki.file(quay);
   await rename(file, file + '.moved.md');
   await wiki.vault.refresh();
-  await expect(heading(page, /moved or deleted/)).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'moved or deleted' })).toBeVisible();
   await expect(save(page)).toBeDisabled();
   page.once('dialog', dialog => dialog.dismiss());
   await link(page, 'Close').click();

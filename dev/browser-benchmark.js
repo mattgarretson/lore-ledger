@@ -43,7 +43,7 @@ async function trial() {
       Object.defineProperty(Element.prototype, 'innerHTML', { ...descriptor, set(value) {
         const start = performance.now();
         write.call(this, value);
-        if (this.id === 'main' || this.id === 'sidebar') performance.measure(this.id, { start });
+        if (this.id === 'main') performance.measure(this.id, { start });
       } });
     });
     /** @type {Record<string, number>} */
@@ -72,8 +72,10 @@ async function trial() {
       }, link);
       await ready(key, selector, start);
     }
+    /** A link in the sidebar. @param {string} href */
+    const side = href => `.gu-app__side a[href="${href}"]`;
     await page.goto(wiki.base);
-    await ready('overview', '.home-grid', 0);
+    await ready('overview', '.overview .home-side', 0);
     await page.locator('html[data-live]').waitFor({ state: 'attached' });
     const initial = await page.evaluate(() => {
       const entries = /** @type {PerformanceResourceTiming[]} */ (performance.getEntriesByType('resource'));
@@ -86,13 +88,13 @@ async function trial() {
       counts[name + 'Bytes'] = r.bytes;
       ms[name + 'Resource'] = r.duration;
     }
-    const mira = '[data-tree-note="Characters/Watch/Mira Fen"]';
-    await visit('character', mira, '.character-page .status-card');
-    await visit('colors', '[data-side=colors]', '.pair-cell');
+    const mira = side('/n/Characters/Watch/Mira%20Fen');
+    await visit('character', mira, '.character-page #latest_standing');
+    await visit('colors', side('/colors'), '.pair-cell');
     await visit('cachedCharacter', mira, '.character-page #advancement');
-    await visit('cast', '[data-side=cast]', '.rel-matrix');
-    await visit('open', '[data-side=open]', '.task-list');
-    await visit('quay', '[data-tree-note="Coast/East/Bell Quay"]', 'li[data-text="Oil the winch"]');
+    await visit('cast', side('/cast'), '.rel-matrix');
+    await visit('open', side('/open'), '.task-list');
+    await visit('quay', side('/n/Coast/East/Bell%20Quay'), 'li[data-text="Oil the winch"]');
     const file = path.join(wiki.root, 'Coast/East/Bell Quay.md');
     await appendFile(file, '\n## Another tide\n');
     const outsideAt = await page.evaluate(() => performance.now());
@@ -100,39 +102,36 @@ async function trial() {
     await wiki.vault.refresh();
     ms.rebuild = performance.now() - start;
     await ready('external', '#another-tide', outsideAt);
-    const saveAt = await page.evaluate(() => {
-      const row = document.querySelector('li[data-text="Oil the winch"]');
-      if (!row) throw Error('Missing fixture');
-      /** @type {HTMLButtonElement} */ (row.querySelector('[data-nb=edit]')).click();
-      const box = /** @type {HTMLTextAreaElement} */ (row.querySelector('textarea'));
-      box.value = 'Grease the winch';
-      box.dispatchEvent(new Event('input', { bubbles: true }));
+    // Opening the form goes through the bullet's menu. Only the save itself is timed.
+    const row = page.locator('li[data-text="Oil the winch"]');
+    await row.hover();
+    await row.locator(':scope > .bullet-tools button[aria-haspopup="menu"]').click();
+    await row.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+    await page.getByLabel('Bullet text').fill('Grease the winch');
+    const saveAt = await page.getByRole('button', { name: 'Save', exact: true }).evaluate(b => {
       const start = performance.now();
-      /** @type {HTMLButtonElement} */ (row.querySelector('[data-save]')).click();
+      if (b instanceof HTMLButtonElement) b.click();
       return start;
     });
     await ready('save', 'li[data-text="Grease the winch"]', saveAt);
     assert.equal((await wiki.vault.history.list()).length, 1);
-    await visit('timeline', '[data-side=day]', '.day-cards');
+    await visit('timeline', side('/day'), '.day-cards');
     await page.waitForURL(/\/day\/\d+$/);
-    const oldCards = await page.locator('.day-cards').elementHandle();
-    const changeAt = await page.evaluate(() => {
+    const before = page.url();
+    const changeAt = await page.getByRole('button', { name: 'Earlier event' }).evaluate(b => {
       const start = performance.now();
-      /** @type {HTMLButtonElement} */ (document.querySelector('.day-jumps button')).click();
+      if (b instanceof HTMLButtonElement) b.click();
       return start;
     });
-    await page.waitForFunction(old => !old.isConnected, oldCards);
+    await page.waitForURL(url => url.href !== before);
     await ready('previousDay', '.day-cards', changeAt);
     const stats = await page.evaluate(() => {
       const entries = /** @type {PerformanceResourceTiming[]} */ (performance.getEntriesByType('resource'));
       const measures = performance.getEntriesByType('measure');
       return { paths: entries.map(r => new URL(r.name).pathname), measures: measures.map(m => [m.name, m.duration]) };
     });
-    for (const key of ['main', 'sidebar']) {
-      const draws = stats.measures.filter(([id]) => id === key);
-      counts[key + 'Writes'] = draws.length;
-      ms[key + 'HTML'] = draws.reduce((sum, [, duration]) => sum + Number(duration), 0);
-    }
+    counts.mainWrites = stats.measures.length;
+    ms.mainHTML = stats.measures.reduce((sum, [, duration]) => sum + Number(duration), 0);
     for (const key of ['world', 'index', 'note', 'day']) counts[key + 'Reads'] = stats.paths.filter(p => p === '/api/' + key).length;
     // Separate parse diagnostic after the workflow, excluding transfer and text decoding.
     ms.parseWorld = await page.evaluate(async () => {
@@ -144,7 +143,7 @@ async function trial() {
     });
     // Keep the original workflow and its request counters comparable. Probe
     // the review interfaces afterwards, without saving anything else.
-    await visit('openForPick', '[data-side=open]', 'main a[href="/pick"]');
+    await visit('openForPick', side('/open'), 'main a[href="/pick"]');
     await visit('pick', 'main a[href="/pick"]', '#pick-notes');
     const skipAt = await page.evaluate(() => performance.now());
     for (let i = 0; i < 5; i++) {
@@ -156,15 +155,15 @@ async function trial() {
       }, serial);
     }
     ms.fiveSkips = await page.evaluate(() => performance.now()) - skipAt;
-    await visit('openForReview', '[data-side=open]', 'main a[href="/review"]');
+    await visit('openForReview', side('/open'), 'main a[href="/review"]');
     await visit('review', 'main a[href="/review"]', '#review-note');
     const probe = await page.evaluate(async () => {
       const start = performance.now();
       for (let i = 0; i < 30; i++) {
-        const before = document.querySelector('.review-name')?.textContent;
+        const before = document.querySelector('.review-card h2')?.textContent;
         document.querySelector('[data-next]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         await Promise.resolve();
-        if (!before || before === document.querySelector('.review-name')?.textContent) throw Error('Card did not advance');
+        if (!before || before === document.querySelector('.review-card h2')?.textContent) throw Error('Card did not advance');
       }
       const switches = performance.now() - start;
       const box = document.querySelector('#review-note');

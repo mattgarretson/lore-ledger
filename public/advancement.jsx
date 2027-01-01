@@ -1,11 +1,12 @@
 // A character's Advancement panel: where they stand on the ladder, each color and pair, their
-// milestones, and a form to add or change one. The first part of the wiki drawn with Preact:
-// the page mounts it in an empty element.
+// milestones, and a form to add or change one. The page mounts it in an empty element.
 import { h } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { ColorChip, StoryDay } from './components.js';
+import { Alert, Badge, Button, Empty, Icon, plus, Progress, Select, Text, TextField, Timeline } from './entis/index.js';
+import { ColorChip, Html, Mark, Section, StoryDay } from './components.js';
+import { Notes } from './ability-parts.js';
 import { DraftBook } from './drafts.js';
-import { EntryFeedback, EntryHead, useEntryForm, useEntryPanel } from './entry-form.js';
+import { DayFields, DeleteButton, EntryBox, useEntryForm, useEntryPanel, valueOf } from './entry-form.js';
 import { save, showFailure } from './data.js';
 import { eventAnchors } from './calendar.js';
 import { setEditing, useAskedToAdd, useEditing } from './edit-mode.js';
@@ -187,80 +188,24 @@ export function biggestShot(tier, state, scale) {
 }
 
 /**
- * A level bar for each color drunk, with a tick at the soft cap. Planned colors not drunk yet
- * follow, empty. `numbered` shows each color's place in the drinking order.
- * @param {{ magic: Magic, now: LadderState, planned?: string[], numbered?: boolean }} props
+ * A level bar for each color drunk, in the order they were drunk. Planned colors not drunk yet follow, empty.
+ * @param {{ magic: Magic, now: LadderState, planned?: string[] }} props
  */
-export function ColorBars({ magic, now, planned = [], numbered = false }) {
-  const later = planned.filter((name) => !now.drunk.includes(name));
-  if (!now.colors.length && !later.length) return null;
-  return (
-    <ul class="adv-colors">
-      {now.colors.map((c, i) => (
-        <li key={c.name}>
-          <span class="adv-name">{numbered && <span class="adv-place">{i + 1}</span>}<ColorChip magic={magic} name={c.name} /></span>
-          <span class="adv-bar" role="img" aria-label={c.level === null ? 'level unknown' : `about ${c.level}%`}>
-            <span style={`width:${c.level ?? 0}%;--c:${magic.hexes[c.name]}`}></span>
-            <i style={`left:${magic.ladder.softCap}%`} title="Soft cap"></i>
-          </span>
-          <span class="adv-level">{c.softCap ? 'soft cap' : c.level === null ? '' : `~${c.level}%`}</span>
-        </li>
-      ))}
-      {later.map((name, i) => (
-        <li key={name} class="is-planned">
-          <span class="adv-name">{numbered && <span class="adv-place">{now.colors.length + i + 1}</span>}<ColorChip magic={magic} name={name} /></span>
-          <span class="adv-bar" role="img" aria-label="not drunk yet">
-            <i style={`left:${magic.ladder.softCap}%`} title="Soft cap"></i>
-          </span>
-          <span class="adv-level">not yet</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** The step chip and the step's meaning. @param {{ magic: Magic, now: LadderState }} props */
-export function StepLine({ magic, now }) {
-  return (
-    <p class="power-now">
-      <span class="step-tag">{now.complete ? 'Top' : now.step ? `Step ${now.step} of ${magic.ladder.steps.length}` : 'Not yet'}</span>
-      <span class="step-name">{stepName(magic, now)}</span>
-    </p>
-  );
+export function ColorBars({ magic, now, planned = [] }) {
+  const later = planned.filter((name) => !now.drunk.includes(name)).map((name) => ({ name, level: 0, softCap: false, later: true }));
+  const bars = [...now.colors.map((c) => ({ ...c, later: false })), ...later];
+  if (!bars.length) return null;
+  const words = (/** @type {typeof bars[number]} */ c) => (c.later ? 'not yet' : c.softCap ? 'soft cap' : c.level === null ? 'level unknown' : `~${c.level}%`);
+  return (<ol class="color-bars">{bars.map((c) => (<li key={c.name} style={'--fill:' + (magic.hexes[c.name] ?? '')} data-later={c.later ? '' : undefined}>
+    <span class="bar-head"><ColorChip name={c.name} /><span>{words(c)}</span></span>
+    <Progress label={c.name} bare value={c.level ?? 0} valueText={words(c)} /></li>))}</ol>);
 }
 
 /** In a consolidation, or ready for another color: one line, or nothing. @param {{ now: LadderState }} props */
 export function StatusNote({ now }) {
   const ready = now.ready && now.step > 0;
   if (!now.consolidating && !ready) return null;
-  return <p class="hub-sub">{now.consolidating ? `In the ${now.consolidating} consolidation. ` : ''}{ready ? 'Ready for another color: the aversion has lifted.' : ''}</p>;
-}
-
-/** Where they stand, as far as their milestones go. @param {{ magic: Magic, now: LadderState }} props */
-export function Standing({ magic, now }) {
-  const capillaries = (/** @type {string | null} */ key) => magic.ladder.capillaryLevels.find((l) => l.key === key)?.label.toLowerCase();
-  return <>
-    <StepLine magic={magic} now={now} />
-    <ColorBars magic={magic} now={now} />
-    {now.pairs.length > 0 && (
-      <ul class="adv-pairs">
-        {now.pairs.map((p) => {
-          const pair = magic.pairs.find((x) => x.key === p.key);
-          return (
-            <li key={p.key}>
-              {pair ? <a href={`/combo/${p.key}`} data-combo={p.key}>{pair.name}</a> : p.colors.join(' + ')}
-              <span class="holder-note">
-                {p.stage === 'fused' ? 'fused' : <>seasoning, led by <ColorChip magic={magic} name={p.lead} /></>}
-                {p.capillaries && p.stage === 'seasoning' ? `, capillaries ${capillaries(p.capillaries)}` : ''}
-                {p.atCeiling ? <>, <strong class="ceiling">at their ceiling</strong></> : ''}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    )}
-    <StatusNote now={now} />
-  </>;
+  return <Text kind="note">{now.consolidating ? `In the ${now.consolidating} consolidation. ` : ''}{ready ? 'Ready for another color: the aversion has lifted.' : ''}</Text>;
 }
 
 /**
@@ -268,7 +213,8 @@ export function Standing({ magic, now }) {
  * @param {{ person: Person, magic: Magic, session: import('./drafts.js').Draft<Milestone | null, Draft>, onDone: () => void }} props
  */
 function MilestoneForm({ person, magic, session, onDone }) {
-  const { draft, original, set, close, busy, onKeyDown, submit } = useEntryForm(session, onDone);
+  const form = useEntryForm(session, onDone);
+  const { draft, original, set, submit } = form;
   const kind = KINDS.find((k) => k.key === draft.kind) ?? KINDS[0];
   if (!kind) throw Error('No milestone types configured');
   // Keep the writer's wording when only the day or its precision changed.
@@ -307,27 +253,17 @@ function MilestoneForm({ person, magic, session, onDone }) {
   const levels = magic.ladder.capillaryLevels.filter((l) => l.key === draft.level || picks.levels.includes(l.key));
   const unplanned = person.now.ready && started > 0 && started < magic.mostColors && person.colors.every((c) => person.now.drunk.includes(c));
 
-  /** The value of whatever input fired an event. @param {Event} e */
-  const valueOf = (e) => /** @type {HTMLInputElement} */ (e.currentTarget).value;
   /**
    * A list to pick from. With only one thing it could be, that's shown as plain words instead.
    * @param {string} label @param {string} name @param {string} value @param {[string, string][]} options @param {(v: string) => void} pick @param {string} [empty]
    */
   const picker = (label, name, value, options, pick, empty) => options.length === 1 && options[0]?.[0] === value
-    ? <div class="adv-field"><span id={`entry-${session.serial}-${name}`}>{label}</span>
-      <div class="adv-only" role="group" aria-labelledby={`entry-${session.serial}-${name}`}>{options[0][1]}</div></div>
-    : field(label, name, (id) => <select id={id} value={value} onChange={(/** @type {Event} */ e) => pick(valueOf(e))}>
-      {empty && <option value="">{empty}</option>}
-      {options.map(([key, words]) => <option key={key} value={key}>{words}</option>)}
-    </select>);
+    ? <div class="only-choice" role="group" aria-labelledby={`entry-${session.serial}-${name}`}><Text kind="note"><span id={`entry-${session.serial}-${name}`}>{label}</span></Text>
+      <strong>{options[0][1]}</strong></div>
+    : <Select label={label} value={value} onChange={(/** @type {Event} */ e) => pick(valueOf(e))}
+      options={[...(empty ? [{ value: '', label: empty }] : []), ...options.map(([key, words]) => ({ value: key, label: words }))]} />;
   /** @param {string} key @param {string} label */
   const kindLabel = (key, label) => key === 'drank' ? ['First drink', 'First drink of a second color', 'First drink of a third color'][started] ?? label : label;
-
-  /** A control with its name showing above it. @param {string} label @param {string} name @param {(id: string) => unknown} control */
-  function field(label, name, control) {
-    const id = `entry-${session.serial}-${name}`;
-    return <div class="adv-field"><label for={id}>{label}</label>{control(id)}</div>;
-  }
 
   /** @param {Event} e */
   const saveForm = (e) => {
@@ -342,45 +278,30 @@ function MilestoneForm({ person, magic, session, onDone }) {
   };
 
   return (
-    <form aria-label="Milestone entry" class="adv-form" data-draft={session.serial} inert={busy} aria-busy={busy}
-      aria-describedby={session.issue ? 'issue-' + session.serial : undefined} onSubmit={saveForm} onKeyDown={onKeyDown}>
-      <EntryHead title={original ? 'Change milestone' : 'New milestone'} session={session} was={original?.raw} />
-      <div class="adv-row">
-        <label>Day <input type="number" min="0" step="1" inputmode="numeric" required value={draft.day}
-          onInput={(/** @type {Event} */ e) => set({ day: valueOf(e) })} /></label>
-        <label class="adv-check"><input type="checkbox" checked={draft.approx} onChange={(/** @type {Event} */ e) => set({ approx: /** @type {HTMLInputElement} */ (e.currentTarget).checked })} /> Roughly</label>
-      </div>
-      <div class="adv-row">
-        {picker('What happened', 'kind', draft.kind, kinds.map((k) => [k.key, kindLabel(k.key, k.label)]), (key) => set(settle({ ...draft, kind: key }, possible)))}
-      </div>
-      <div class="adv-row">
+    <EntryBox label="Milestone entry" title={original ? 'Change milestone' : 'New milestone'} session={session} was={original?.raw} form={form} send={saveForm}
+      sendLabel={original ? 'Save change' : 'Add milestone'} refused="Not saved. That breaks the ladder." ready={!!words && dayOk}
+      missing={!(words && dayOk) && 'Pick a day and fill in what happened.'}>
+      <DayFields day={draft.day} approx={draft.approx} set={set} />
+      {picker('What happened', 'kind', draft.kind, kinds.map((k) => [k.key, kindLabel(k.key, k.label)]), (key) => set(settle({ ...draft, kind: key }, possible)))}
+      {kind.needs.length > 0 && (<div class="entry-row">
         {kind.needs.includes('color') && picker('Color', 'color', draft.color, colors.map((c) => [c, c]), (color) => set({ color }), 'Pick a color')}
         {kind.needs.includes('pair') && picker('Pair', 'pair', draft.a && `${draft.a}|${draft.b}`, pairs.map((p) => [p.join('|'), p.join(' + ')]), (pair) => {
           const [a = '', b = ''] = pair.split('|');
           set(kind.needs.includes('level') ? settle({ ...draft, a, b }, possible) : { a, b });
         }, 'Pick a pair')}
         {kind.needs.includes('level') && picker('Capillary level', 'level', draft.level, levels.map((l) => [l.key, l.label]), (level) => set({ level }))}
-        {kind.needs.includes('percent') && <label>Around <input type="number" min="0" max="99" step="1" value={draft.percent} onInput={(/** @type {Event} */ e) => set({ percent: valueOf(e) })} />%</label>}
-      </div>
-      {kind.key === 'drank' && <p class="adv-hint">Only the first drink of a color goes here. As they keep drinking it, add how strong they’re getting as a rough power level.</p>}
-      {unplanned && <p class="adv-hint">Their {started === 1 ? 'second' : 'third'} color isn’t planned yet. Once it’s under Planned colors, its first drink shows up here.</p>}
-      {why && !session.issue && <p class="new-hint is-problem" role="status">{why}</p>}
-      <label class="adv-note">Note, if any <input type="text" value={draft.note} placeholder="Where, how, what it felt like" onInput={(/** @type {Event} */ e) => set({ note: valueOf(e) })} /></label>
-      {h(EntryFeedback, { session, title: 'Not saved. That breaks the ladder.' })}
-      {!(words && dayOk) && <p class="adv-preview">Pick a day and fill in what happened.</p>}
-      <div class="adv-row">
-        <button type="submit" class="decide-save" disabled={!words || !dayOk || busy}>{session.pending ? 'Saving…' : original ? 'Save change' : 'Add milestone'}</button>
-        <button type="button" class="button-plain" onClick={close}>Cancel</button>
-      </div>
-    </form>
+        {kind.needs.includes('percent') && <TextField label="Around, in %" type="number" min="0" max="99" step="1" inputMode="numeric" className="short percent" value={draft.percent} onChange={(/** @type {Event} */ e) => set({ percent: valueOf(e) })} />}
+      </div>)}
+      {kind.key === 'drank' && <Text kind="note">Only the first drink of a color goes here. As they keep drinking it, add how strong they’re getting as a rough power level.</Text>}
+      {unplanned && <Text kind="note">Their {started === 1 ? 'second' : 'third'} color isn’t planned yet. Once it’s under Planned colors, its first drink shows up here.</Text>}
+      {why && !session.issue && <Alert tone="warning" role="status">{why}</Alert>}
+      <TextField label="Note, if any" value={draft.note} placeholder="Where, how, what it felt like" onChange={(/** @type {Event} */ e) => set({ note: valueOf(e) })} />
+    </EntryBox>
   );
 }
 
-/** A dot for each color a milestone is about, named for screen readers. @param {{ magic: Magic, m: Milestone }} props */
-function Dots({ magic, m }) {
-  const colors = 'color' in m ? [m.color] : 'colors' in m ? m.colors : [];
-  return <span class="adv-dots">{colors.map((c) => <span key={c} class="hue" style={'--c:' + (magic.hexes[c] ?? '')} title={c}><span class="visually-hidden">{c}</span></span>)}</span>;
-}
+/** The colors a milestone is about. @param {Milestone} m */
+const colorsIn = (m) => ('color' in m ? [m.color] : 'colors' in m ? m.colors : []);
 
 /**
  * The whole panel for one character: every milestone in day order, with a tag where their step
@@ -415,7 +336,6 @@ export function AdvancementPanel({ id, world, calendar, anchor }) {
   /** @param {Milestone} m */
   const remove = async (m) => {
     if (!panel.current) return;
-    if (m.block && !confirm('Delete this milestone and all of its indented notes?')) return;
     const res = await save('/api/milestone', { id, action: 'remove', line: m.line, raw: m.raw, block: m.block, section: m.section }, { refreshOnFail: true });
     if (!res.ok) showFailure(res);
   };
@@ -429,40 +349,29 @@ export function AdvancementPanel({ id, world, calendar, anchor }) {
     return [m, up];
   }));
   return (
-    <section class="refs adv" ref={panel}>
-      {missing && <><p class="warning">The original milestone moved or changed. Copy your draft before cancelling.</p>
-        {form}</>}
-      <h2 class="refs-head panel-head" id={anchor} tabindex={-1}>Advancement <span>{person.milestones.length || ''}</span></h2>
-      {sorted.length > 0 ? (
-        <ol class="adv-list">
-          {sorted.map((m, i) => (
-            <li key={m.line} id={anchors[i]}>
-              {editing === m
-                ? form
-                : <>
-                  <StoryDay day={m.day} approx={m.approx} calendar={calendar} />
-                  <Dots magic={magic} m={m} />
-                  <span class="adv-what" dangerouslySetInnerHTML={{ __html: m.html }}></span>
-                  {stepUp.get(m) && <span class="step-tag adv-step">Step {m.step}</span>}
-                  {editMode && !busy && (
-                    <span class="bullet-tools">
-                      <button type="button" class="bullet-tool" data-entry-edit={m.line} onClick={() => start(m, draftFrom(m))}>Edit</button>
-                      <button type="button" class="bullet-tool" onClick={() => remove(m)}>Delete</button>
-                    </span>
-                  )}
-                  {m.notesHtml && <div class="adv-notes" dangerouslySetInnerHTML={{ __html: m.notesHtml }}></div>}
-                </>}
-            </li>
-          ))}
-        </ol>
-      )
-        : <p class="none">No milestones yet. {world.canEdit ? next || session ? 'Add their first drink below.' : 'Pick the colors they’ll drink first, then add their first drink here.' : <>They go under an <code>Advancement</code> heading in this note.</>}</p>}
-      {person.extra.advancement && <div class="adv-extra" dangerouslySetInnerHTML={{ __html: person.extra.advancement }}></div>}
+    <div ref={panel}><Section id={anchor} title="Advancement" lead={person.milestones.length || undefined}>
+      {missing && <><Alert tone="warning">The original milestone moved or changed. Copy your draft before cancelling.</Alert>{form}</>}
+      {sorted.length > 0
+        ? <Timeline className="adv-list" label="Milestones" events={sorted.map((m, i) => ({
+          id: String(m.line),
+          title: <span class="entry-line" id={anchors[i]} data-entry="">
+            <StoryDay day={m.day} approx={m.approx} calendar={calendar} />
+            {editing !== m && <><Mark names={colorsIn(m)} /><Html html={m.html} />
+              {stepUp.get(m) && <Badge tone="accent">Step {m.step}</Badge>}
+              {editMode && !busy && (<span class="entry-tools">
+                <Button size="sm" variant="ghost" data-entry-edit={m.line} onClick={() => start(m, draftFrom(m))}>Edit</Button>
+                <DeleteButton ask={m.block && 'Delete this milestone and all of its indented notes?'} onDelete={() => remove(m)} />
+              </span>)}</>}
+          </span>,
+          detail: editing === m ? form : m.notesHtml ? <Notes html={m.notesHtml} /> : undefined,
+        }))} />
+        : <Empty bare kind="list" headingLevel={0} title="No milestones yet">{world.canEdit ? next || session ? 'Add their first drink below.' : 'Pick the colors they’ll drink first, then add their first drink here.' : <>They go under an <code>Advancement</code> heading in this note.</>}</Empty>}
+      {person.extra.advancement && <div class="gu-prose adv-extra" dangerouslySetInnerHTML={{ __html: person.extra.advancement }}></div>}
       {(session && !session.target)
         ? form
-        : world.canEdit && !busy && (next
-          ? <button type="button" class="bullet-add" onClick={() => start(null, next)}>+ Add a milestone</button>
-          : !person.now.complete && <button type="button" class="bullet-add" onClick={pickColors}>Pick their colors</button>)}
-    </section>
+        : world.canEdit && !busy && (next || !person.now.complete) && (<div class="buttons entry-add">{next
+          ? <Button size="sm" variant="secondary" icon={<Icon of={plus} />} onClick={() => start(null, next)}>Add a milestone</Button>
+          : <Button size="sm" variant="secondary" onClick={pickColors}>Pick their colors</Button>}</div>)}
+    </Section></div>
   );
 }

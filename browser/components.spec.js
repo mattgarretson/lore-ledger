@@ -1,4 +1,4 @@
-import { test, expect, noLive, gate, button, mira, openLive, put, system, startEditing } from './fixtures.js';
+import { test, expect, noLive, gate, button, mira, openLive, put, system, startEditing, side, message, field as labelled } from './fixtures.js';
 
 const review = '/review?pair=red%2Borange';
 const ledger = 'Log/Watch ledger';
@@ -11,7 +11,7 @@ test('Escape during composition leaves a character draft intact and real Escape 
   await page.goto('/n/' + mira);
   await startEditing(page);
   const panel = page.locator('[data-abilities]');
-  const add = button(panel, '+ Add an ability');
+  const add = button(panel, 'Add an ability');
   await add.press('Enter');
   const note = panel.getByLabel('Their own version', { exact: false });
   await note.fill('unfinished');
@@ -20,14 +20,14 @@ test('Escape during composition leaves a character draft intact and real Escape 
   await note.press('Escape');
   await expect(add).toBeFocused();
   await add.press('Enter');
-  await expect(panel.getByLabel('Ability', { exact: true })).toBeFocused();
+  await expect(labelled(panel, 'Ability')).toBeFocused();
   await expect(note).toHaveValue('');
 });
 
-test('closing a bookmarked Colors panel returns to a matching grid link', async ({ page }) => {
+test('closing a bookmarked Colors panel returns to the card for that pair', async ({ page }) => {
   await page.goto('/colors?pair=red%2Borange');
   await button(page, 'Close').press('Escape');
-  await expect(page.locator('.matrix [data-combo="red+orange"]').first()).toBeFocused();
+  await expect(page.locator('[data-pair-view="cards"] [data-combo="red+orange"]').first()).toBeFocused();
 });
 
 test('a task action moves keyboard focus to the result and Reopen returns it to the item', async ({ page, wiki }) => {
@@ -45,7 +45,7 @@ test('a detached review control cannot replace the retained note on a later visi
   await page.goto(review);
   await verdict(page).fill('Keep this.');
   const old = await verdict(page).elementHandle();
-  await page.locator('[data-side=cast]').click();
+  await side(page, 'Cast').click();
   await page.locator('.rel-matrix').waitFor();
   await old.evaluate(box => {
     if (!(box instanceof HTMLTextAreaElement)) throw Error('Expected a review field');
@@ -60,7 +60,7 @@ test('keyboard Next pair moves to the next heading and discard returns to the fi
   await page.goto(review);
   await verdict(page).fill('retain');
   await button(page, 'Next pair').press('Enter');
-  await expect(page.locator('.review-name')).toBeFocused();
+  await expect(page.locator('.review-card h1, .review-card h2').first()).toBeFocused();
   await expect(verdict(page)).not.toHaveValue('retain');
   await verdict(page).fill('temporary');
   await button(page, 'Discard review draft').press('Enter');
@@ -70,12 +70,12 @@ test('keyboard Next pair moves to the next heading and discard returns to the fi
 test('a refused verdict preserves the independent wording subtree and reports its error by name', async ({ page, wiki }) => {
   await openLive(page, review);
   await button(page, 'Edit name and description').click();
-  const name = page.getByLabel('Name', { exact: true });
+  const name = labelled(page, 'Name');
   const original = await name.elementHandle();
   await name.fill('Sun kiln');
   await verdict(page).fill('Compare temperatures');
   await button(page, 'Put on hold').click();
-  await expect(page.locator('#toast')).toContainText('Save or cancel');
+  await expect(message(page)).toContainText('Save or cancel');
   expect(await original.evaluate(el => el.isConnected)).toBe(true);
   await expect(name).toHaveValue('Sun kiln');
   await name.press('Escape');
@@ -123,7 +123,7 @@ for (const kind of ['pair', 'task']) {
 test('repeated visits and same-turn verdict clicks send one request and freeze only this card', async ({ page, wiki }) => {
   await page.goto(review);
   for (let i = 0; i < 3; i++) {
-    await page.locator('[data-side=cast]').click();
+    await side(page, 'Cast').click();
     await page.locator('.rel-matrix').waitFor();
     await page.goBack();
     await verdict(page).waitFor();
@@ -150,9 +150,9 @@ test('repeated visits and same-turn verdict clicks send one request and freeze o
     await expect(button(page, 'Next pair')).toBeDisabled();
     await expect(verdict(page)).toHaveJSProperty('readOnly', true);
     // It appears after a moment, and would cover the next message.
-    await expect(page.locator('#toast')).toHaveText('Saving…');
-    await page.locator('[data-side=cast]').click();
-    await expect(page.locator('#toast')).toContainText('wait');
+    await expect(message(page)).toHaveText('Saving…');
+    await side(page, 'Cast').click();
+    await expect(message(page)).toContainText('wait');
   } finally { release(); }
   await expect(button(page, 'Undo verdict')).toBeVisible();
   expect(requests).toBe(1);
@@ -167,10 +167,10 @@ test('failed post-verdict publication retires the form and retry only reads', as
   await verdict(page).fill('One decision.');
   await page.route('**/api/world', route => route.abort());
   await put(page, 'pair', () => button(page, 'Mark reviewed').click());
-  await expect(page.locator('main')).toContainText(/Saved.*couldn’t refresh/);
+  await expect(page.locator('#main')).toContainText(/Saved.*couldn’t refresh/);
   await expect(verdict(page)).toHaveCount(0);
   await page.unroute('**/api/world');
-  await button(page.locator('main'), 'Try again').click();
+  await button(page.locator('#main'), 'Try again').click();
   await expect(button(page, 'Undo verdict')).toBeVisible();
   expect(await wiki.read(system)).toBe(before.replace('stores heat.', 'stores heat. (Reviewed. One decision.)'));
   expect(await wiki.history()).toHaveLength(1);
@@ -188,7 +188,7 @@ test('leaving during a next-task read cancels the old card without stealing the 
   await button(page, 'Another one').click();
   await request;
   const cancelled = page.waitForEvent('requestfailed', r => r.url().endsWith('/api/tasks'));
-  await page.locator('[data-side=cast]').click();
+  await side(page, 'Cast').click();
   await page.locator('.rel-matrix').waitFor();
   release();
   await cancelled;
@@ -204,12 +204,12 @@ test('a calendar publication waits for the character panel even across local rer
   const panel = page.locator('[data-advancement]');
   const date = panel.locator('.day-date').first();
   await expect(date).toContainText('2032');
-  await button(page.locator('[data-abilities]'), '+ Add an ability').click();
+  await button(page.locator('[data-abilities]'), 'Add an ability').click();
   const publication = page.waitForResponse('**/api/index');
   await wiki.outside('wiki/Calendar', t => t.replace('2032-', '2042-'));
   await publication;
   await expect.poll(() => page.evaluate(async () => (await import('/data.js')).index.calendar.dayZero)).toMatch(/^2042/);
-  await button(panel, '+ Add a milestone').click();
+  await button(panel, 'Add a milestone').click();
   await expect(date).toContainText('2032');
   await button(panel, 'Cancel').click();
   await button(page.locator('[data-abilities]'), 'Cancel').click();
@@ -237,9 +237,9 @@ test.describe('read-only review cards', () => {
     await expect(notes(page)).toHaveCount(0);
     await expect(button(page, 'Mark done')).toHaveCount(0);
     await button(page, 'Another one').click();
-    await page.locator('[data-side=open]').click();
+    await side(page, 'Open items').click();
     await page.getByRole('link', { name: 'Review pairs', exact: true }).click();
-    await expect(page.locator('.review-name')).toBeVisible();
+    await expect(page.locator('.review-card h1, .review-card h2').first()).toBeVisible();
     await expect(verdict(page)).toHaveCount(0);
     await expect(button(page, 'Edit name and description')).toHaveCount(0);
     await expect(button(page, 'Mark reviewed')).toHaveCount(0);

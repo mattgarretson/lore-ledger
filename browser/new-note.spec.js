@@ -1,7 +1,10 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { button, expect, heading, link, mira, openLive, put, startEditing, test } from './fixtures.js';
+import { button, expect, heading, link, mira, openLive, put, startEditing, test, rail, message, startNew, field } from './fixtures.js';
 
+/** Pick a kind. The round button itself is out of sight under its name, which is what gets pressed.
+ * @param {import('./fixtures.js').Page} page @param {string} kind */
+const choose = (page, kind) => page.getByRole('radio', { name: kind, exact: true }).check({ force: true });
 /** @param {import('./fixtures.js').Page} page */
 const form = page => page.locator('form.new-note');
 /** @param {{root:string}} wiki @param {string} rel */
@@ -21,10 +24,10 @@ test('an idea for a color goes from its page into the vault and back', async ({ 
   await expect(link(page.locator('#color-abilities'), 'Moss Road')).toBeInViewport();
   expect(await bytes(wiki, 'Abilities/Moss Road.md')).toBe('---\nType: Ability\nColors: [Green]\nNeeds: solo\n---\n# Moss Road\n');
 
-  await put(page, 'undo', () => button(page.locator('#toast'), 'Undo').click());
+  await put(page, 'undo', () => button(message(page), 'Undo').click());
   await expect(link(page.locator('#color-abilities'), 'Moss Road')).toHaveCount(0);
   await expect(bytes(wiki, 'Abilities/Moss Road.md')).rejects.toThrow('ENOENT');
-  await put(page, 'undo', () => button(page.locator('#toast'), 'Redo').click());
+  await put(page, 'undo', () => button(message(page), 'Redo').click());
   await expect(link(page.locator('#color-abilities'), 'Moss Road')).toBeVisible();
 });
 
@@ -49,8 +52,8 @@ test.describe('abilities with themes', () => {
   /** Not the light and dark button. @param {import('./fixtures.js').Page} page */
   const themeBox = page => page.getByRole('combobox', { name: 'Themes' });
   /** Each theme heading on a color's page with what's under it. @param {import('./fixtures.js').Page} page */
-  const groups = page => page.locator('#color-abilities .tier').evaluateAll(all => all.map(g =>
-    [g.querySelector('h3')?.textContent, ...[...g.querySelectorAll('.ability-name')].map(a => a.textContent)].join(' | ')));
+  const groups = page => page.locator('#color-abilities .part').evaluateAll(all => all.map(g =>
+    [g.querySelector('header')?.textContent, ...[...g.querySelectorAll('.gu-item__title')].map(a => a.textContent)].join(' | ')));
   /** @param {string} props */
   const red = props => `---\nType: Ability\nColors: [Red]\n${props}---\nHot.\n`;
   test.use({ files: {
@@ -65,7 +68,7 @@ test.describe('abilities with themes', () => {
   test('are grouped on their color’s page, and a new one joins its group', async ({ page, wiki }) => {
     await page.goto('/colors/red');
     const section = page.locator('#color-abilities');
-    await expect.poll(() => groups(page)).toEqual(['Fire 1 | Candle', 'Mistral 1 | Thunder', 'Sound 1 | Thunder', 'No theme yet 1 | Odd job']);
+    await expect.poll(() => groups(page)).toEqual(['Fire1 | Candle', 'Mistral1 | Thunder', 'Sound1 | Thunder', 'No theme yet1 | Odd job']);
 
     await link(section, 'New ability').click();
     await page.getByLabel('Name').fill('Warm hands');
@@ -76,7 +79,7 @@ test.describe('abilities with themes', () => {
     await put(page, 'new-note', () => page.keyboard.press('Enter'));
     await expect(link(section, 'Warm hands')).toBeVisible();
     expect(await bytes(wiki, 'Abilities/Warm hands.md')).toContain('Colors: [Red]\nNeeds: solo\nTheme: Fire\n---\n');
-    await expect.poll(async () => (await groups(page))[0]).toBe('Fire 2 | Candle | Warm hands');
+    await expect.poll(async () => (await groups(page))[0]).toBe('Fire2 | Candle | Warm hands');
   });
 
   test('can have two, picked from the ones its color has', async ({ page, wiki }) => {
@@ -100,7 +103,7 @@ test.describe('abilities with themes', () => {
     await expect(page.locator('#themes option[value$="Sound"]')).toHaveCount(0);
     await themeBox(page).fill('Mist, sound');
     await put(page, 'new-note', () => page.keyboard.press('Enter'));
-    await expect.poll(() => groups(page)).toEqual(['Fire 1 | Candle', 'Mist 1 | Foghorn', 'Mistral 1 | Thunder', 'Sound 2 | Foghorn | Thunder', 'No theme yet 1 | Odd job']);
+    await expect.poll(() => groups(page)).toEqual(['Fire1 | Candle', 'Mist1 | Foghorn', 'Mistral1 | Thunder', 'Sound2 | Foghorn | Thunder', 'No theme yet1 | Odd job']);
     expect(await bytes(wiki, 'Abilities/Foghorn.md')).toContain('Theme: [Mist, Sound]\n');
   });
 
@@ -113,7 +116,7 @@ test.describe('abilities with themes', () => {
 
     await page.goto('/new?type=Ability&name=Bram');
     await themeBox(page).fill('Fire');
-    await page.getByRole('radio', { name: 'Character' }).check();
+    await choose(page, 'Character');
     await expect(themeBox(page)).toHaveCount(0);
     await put(page, 'new-note', () => button(page, 'Create character').click());
     await expect(heading(page, 'Bram')).toBeVisible();
@@ -139,7 +142,7 @@ test('an ability made for someone comes back to their page ready to add', async 
   await page.goto('/n/' + mira);
   await startEditing(page);
   const panel = page.locator('[data-abilities]');
-  await button(panel, '+ Add an ability').click();
+  await button(panel, 'Add an ability').click();
   await link(panel, 'Make a new one').click();
   await expect(page.getByText('For Mira Fen.')).toBeVisible();
   await expect(page.getByText('What are you adding?')).toHaveCount(0);
@@ -147,8 +150,8 @@ test('an ability made for someone comes back to their page ready to add', async 
   await button(page, 'Red').click();
   await put(page, 'new-note', () => button(page, 'Create ability').click());
 
-  await expect(panel.getByLabel('Ability', { exact: true })).toHaveValue('Abilities/Bell Warmth');
-  await expect(panel.getByLabel('Day')).toBeFocused();
+  await expect(field(panel, 'Ability')).toHaveValue('Abilities/Bell Warmth');
+  await expect(field(panel, 'Day')).toBeFocused();
   await put(page, 'ability', () => button(panel, 'Add ability').click());
   await expect(link(panel, 'Bell Warmth')).toBeVisible();
   expect(await wiki.read(mira)).toContain('- [[Bell Warmth]]\n');
@@ -161,7 +164,7 @@ test('an ability made for someone comes back to their page ready to add', async 
 test('a character gets the details the others have, in their own drinking order', async ({ page, wiki }) => {
   await page.goto('/cast');
   await link(page, 'New character').click();
-  await page.getByLabel('Name', { exact: true }).fill('Tam Oriel');
+  await field(page, 'Name').fill('Tam Oriel');
   await button(page, 'Blue').click();
   await button(page, 'Red').click();
   await expect(button(page, '1. Blue')).toBeVisible();
@@ -179,8 +182,8 @@ test('a note that was only linked to can be written from its page', async ({ pag
   await page.goto('/wanted');
   await link(page, 'The Seventh Buoy').click();
   await link(page, 'Write it now').click();
-  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('The Seventh Buoy');
-  await page.getByLabel('Location').check();
+  await expect(field(page, 'Name')).toHaveValue('The Seventh Buoy');
+  await choose(page, 'Location');
   await expect(page.getByLabel('Folder')).toHaveCount(0);
   await button(page, 'Change folder').click();
   await expect(page.getByLabel('Folder')).toBeFocused();
@@ -193,11 +196,11 @@ test('a note that was only linked to can be written from its page', async ({ pag
 
 test('any other kind, in a folder of its own', async ({ page, wiki }) => {
   await page.goto('/');
-  await page.locator('#new-btn').click();
+  await startNew(page);
   await expect(button(page, 'Create note')).toBeDisabled();
-  await page.getByLabel('Something else').check();
+  await choose(page, 'Something else');
   await page.getByLabel('What kind is it?').fill('Vehicle');
-  await page.getByLabel('Name', { exact: true }).fill('Night Tram');
+  await field(page, 'Name').fill('Night Tram');
   await expect(form(page)).toContainText('Makes Vehicles/Night Tram.md in a new folder');
   await button(page, 'Change folder').click();
   await page.getByLabel('Folder').selectOption('New folder…');
@@ -227,15 +230,15 @@ test('a taken name is caught while typing, and one that syncs in later keeps wha
 
 test('leaving asks only once something has been typed', async ({ page }) => {
   await page.goto('/new');
-  await page.getByRole('radio', { name: 'Character' }).check();
-  await page.locator('.wordmark').click();
+  await choose(page, 'Character');
+  await rail(page).locator('.gu-app__brand').click();
   await expect(page).toHaveURL(/\/$/);
 
-  await page.locator('#new-btn').click();
-  await page.getByLabel('Name', { exact: true }).fill('Half');
+  await startNew(page);
+  await field(page, 'Name').fill('Half');
   page.once('dialog', dialog => dialog.dismiss());
-  await page.locator('.wordmark').click();
-  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Half');
+  await rail(page).locator('.gu-app__brand').click();
+  await expect(field(page, 'Name')).toHaveValue('Half');
 });
 
 test('a lost reply keeps the form and never makes the note twice', async ({ page, wiki }) => {
@@ -260,8 +263,8 @@ test.describe('on another device', () => {
   test('there’s no way to make one', async ({ page }) => {
     await page.goto('/colors/red');
     await expect(page.locator('#color-abilities')).toContainText('Wicklight');
-    await expect(page.locator('#new-btn')).toBeHidden();
-    await expect(page.locator('.new-link')).toHaveCount(0);
+    await expect(button(page, 'New')).toHaveCount(0);
+    await expect(page.locator('a[href^="/new"]')).toHaveCount(0);
     await page.goto('/new');
     await expect(page.getByText('New notes can only be made on the computer running the wiki.')).toBeVisible();
   });

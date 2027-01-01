@@ -4,12 +4,10 @@ import { world, settings } from '../dev/world.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 
-// Just enough of the message box for save() to write what it says.
-const part = () => ({ setAttribute() {}, addEventListener() {} });
-const notice = { ...part(), append() {}, classList: { toggle() {} } };
-globalThis.document = { querySelector: () => notice, createElement: part };
+// Just enough of a page for the shared helpers to load. The frame around the page says the messages.
+globalThis.document = { querySelector: () => ({}) };
 after(() => { delete globalThis.document; });
-const { putJson } = await import('../public/shared.js');
+const { putJson, frame } = await import('../public/shared.js');
 const data = await import('../public/data.js');
 const summary = { vaultName: 'Test', demo: false, canEdit: true, tags: [], openTaskCount: 0,
   calendar: { dayZero: null, periods: [] }, notes: [], tree: { folders: [], notes: [] }, wanted: [], readErrors: [], colorWords: {}, version: 1, boot: 'client' };
@@ -73,11 +71,15 @@ test('a successful PUT followed by a failed redraw is still saved', async (t) =>
   t.mock.method(globalThis, 'fetch', async (_, options) =>
     options?.method === 'PUT' ? Response.json({ status: 'saved', rev: 'a'.repeat(64), raw: '- [x] Done', scope: 'after' }) : Response.json({}, { status: 503 }));
   let cleared = false;
+  const said = [];
+  t.mock.method(frame, 'say', (message) => said.push(message));
   const result = await data.save('/api/task', {}, { onSaved: () => { cleared = true; } });
   assert.equal(result.ok, true);
   assert.equal(cleared, true);
   assert.equal(result.kind, 'saved-stale');
-  assert.match(notice.textContent, /Saved.*refresh/);
+  assert.equal(said.length, 1);
+  assert.equal(said[0].tone, 'warning');
+  assert.match(`${said[0].title}${said[0].description ?? ''}`, /Saved.*refresh/);
 });
 
 test('index and world are published together, including after a server restart', async (t) => {

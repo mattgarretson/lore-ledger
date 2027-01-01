@@ -146,7 +146,7 @@ For dated entries, the indentation range and Markdown list range must also agree
 
 ### Client (`public/`)
 
-Read [FRONTEND.md](FRONTEND.md) for the full lifecycle and examples. Anything that draws a page uses Preact and JSX, in a `.jsx` file. The rest are plain `.js`, served as written. Import either kind by the `.js` address it’s served at. The fixed vendor map and import map in `index.html` are the only library entry points. Server-rendered Markdown stays HTML, and search, previews, navigation and the in-place editors keep plain DOM controllers. Keep the full source textarea under its own DOM controller.
+Read [FRONTEND.md](FRONTEND.md) for the full lifecycle and examples. Anything that draws a page uses Preact and JSX, in a `.jsx` file. The rest are plain `.js`, served as written. Import either kind by the `.js` address it’s served at. The fixed vendor map and import map in `index.html` are the only library entry points. Server-rendered Markdown stays HTML. Everything drawn around it uses the Entis parts in `public/entis/` (see “Entis parts” in FRONTEND.md). `inline-edit.jsx` draws its menus and forms into rows the server rendered, and `editor.jsx` keeps the full source in one textarea for the life of the page.
 
 1. Add a route to `pages()` in `public/app.js`. Use `path` or `prefix`, optional sidebar metadata and `load(scope, rest)`. Read decoded parameters from `scope.address`. Build links with `noteUrl`, `encPath` and encoded query values. Prefer ordinary anchors or `scope.go(href)`. Use `scope.replace` only for a canonical address or an in-place change you already handled safely. Never write browser history from a view.
 2. Load without DOM effects. Use `modelRead(url, scope.signal)` for stamped model projections, `loadNote(id)` for shared notes and `api` for independent reads. Validate replies. Return a synchronous factory which sets the title and returns `{html, wire, busy?, cleanup?}` or null. See `day.jsx` and the note route. After any private await, check `scope.isCurrent()`. Guard repeated operations within a mount separately.
@@ -156,9 +156,10 @@ Read [FRONTEND.md](FRONTEND.md) for the full lifecycle and examples. Anything th
 6. Label inputs, use real links and buttons with explicit types, and associate errors with the relevant field or form. Keep multiline Enter and composition intact. Move focus on deliberate open, close or replacement. Yield to another active field. Test keyboard, failed saves and remounts in `browser/components.spec.js`.
 
 - **Other modules:**
-  - `inline-edit.js`: the edit-in-place buttons
+  - `frame.jsx`: the sidebar, top bar, phone menu and messages
+  - `inline-edit.jsx`: the edit-in-place buttons
   - `world-parts.js`: shared pieces of the magic pages (`colors.jsx`, `combo.jsx`, `cast.jsx`, `decisions.jsx`, `review.jsx`)
-  - `editor.js`: the full-note editor, with conflict handling
+  - `editor.jsx`: the full-note editor, with conflict handling
   - `triage.jsx`: the random open-item flow and archive
   - `review-controls.jsx` supplies `ReviewNote` and `UndoBar` to triage and pair review
 
@@ -168,7 +169,7 @@ Read [FRONTEND.md](FRONTEND.md) for the lifecycle, failure cases and a relations
 
 1. Put temporary UI state in the view. For input that needs to survive remounts, declare a typed module-local `DraftBook<Target, Fields>` from `public/drafts.js`. Call `create(noteId, original, fields)` once per new editor. Use the instance serial for independent additions. Use `find` only with a unique logical target or a deliberate single slot per note. Keep private drafts in memory.
 2. Capture original comparisons from the displayed record when editing begins. Call `draft.update(nextFields)` on input. On remount use the same draft, including `target`, `value` and `failure`. Current server data decides placement and available choices. Build the request synchronously from the original target and current `draft.value`. In a dated form use the `(edit, fields)` passed to `submit`. A render closure can be one input behind. Never replace an old comparison just because the view refreshed.
-3. Render `data-draft` with the serial. See `entry-form.jsx` and `abilities.jsx` for Preact and `editPair` / `restoreInline` in `inline-edit.js` for DOM forms. Missing or ambiguous targets need copy recovery. Cancel calls `discard()`. Unmount only detaches UI. Page drafts join the guards automatically. A panel replacing its own HTML should check `canReplace` first.
+3. Render `data-draft` with the serial. See `entry-form.jsx` and `abilities.jsx` for Preact and `editPair` / `restoreInline` in `inline-edit.jsx` for forms inside a note. Missing or ambiguous targets need copy recovery. Cancel calls `discard()`. Unmount only detaches UI. Page drafts join the guards automatically. A panel replacing its own HTML should check `canReplace` first.
 4. Extend `SaveRequests`, `ACTIONS`, the guarded writer and reply checks together. Submit through `save(url, body, { draft })`. Keep busy controls scoped. Show `draft.issue` or domain problems on the form. Only confirmed writes retire the submitted version. Keep conflicts and unknown saves copyable. Never retry automatically. Treat `saved-stale` as committed. Source conflict choices, task Reopen and verdict Undo remain specialized.
 5. Add strict JSDoc, restart for new public files, and test lifecycle and HTTP outcomes with Node. Exercise actual forms, forced redraw, competing edits and lost replies in disposable Playwright fixtures. Run `npm run test:all` and check skip counts.
 

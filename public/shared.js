@@ -8,7 +8,6 @@
  */
 export const $ = (sel, root = document) => /** @type {HTMLElement} */ (root.querySelector(sel));
 export const main = $('#main');
-const crumbs = $('#crumbs');
 
 /** @param {unknown} s */
 export const esc = (s) =>
@@ -128,25 +127,18 @@ export const pluralOf = (word) => (/[^aeiou]y$/i.test(word) ? `${word.slice(0, -
 export const plural = (n, one, many = pluralOf(one)) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
 /** @typedef {{ label: string, href?: string }} Crumb */
+/** @typedef {{ title: string, description?: string, tone: 'info' | 'success' | 'warning' | 'danger', busy?: boolean,
+ *   duration: number, action?: { label: string, onPress: () => void } }} Message */
 
-/** @param {Crumb[]} parts */
-export function setCrumbs(parts) {
-  const title = esc(parts.at(-1)?.label ?? '');
-  const trail = parts.slice(0, -1).map(p => {
-    const label = p.href ? `<a href="${esc(p.href)}">${esc(p.label)}</a>` : `<span>${esc(p.label)}</span>`;
-    return label + '<span class="sep" aria-hidden="true">/</span>';
-  }).join('');
-  // Keep the actual ancestor links available when the title gets the whole bar.
-  crumbs.innerHTML = (trail ? `
-    <button type="button" popovertarget="ancestors" aria-label="Show path to ${title}"><span>${title}</span></button>
-    <div id="ancestors" class="trail"${matchMedia('(max-width: 820px)').matches ? ' popover' : ''}>${trail}</div>` : '') +
-    `<span class="here" aria-current="page">${title}</span>`;
-}
+/** What the frame around the page does for everything inside it. frame.jsx fills these in.
+ * @type {{ crumbs: (parts: Crumb[]) => void, say: (message: Message) => void, hush: () => void, talking: () => boolean }} */
+export const frame = { crumbs() {}, say() {}, hush() {}, talking: () => false };
+
 /** What every page does first: name itself in the tab and in the trail at the top. */
 /** @param {string} title @param {Crumb[]} parts */
 export function setPage(title, parts) {
   document.title = title;
-  setCrumbs(parts);
+  frame.crumbs(parts);
 }
 /**
  * @param {string} folder
@@ -161,48 +153,26 @@ export function folderCrumbs(folder) {
   });
 }
 
-/** @type {ReturnType<typeof setTimeout> | undefined} */
-let toastTimer;
 /**
- * A brief message under the top bar. With `action` ({ label, run }) it offers that one button. A
+ * A brief message at the foot of the window. With `action` ({ label, run }) it offers that one button. A
  * failure stays until it's closed or a newer save replaces it, so it can be read, and `stay` keeps
- * any message up until then. An `important` warning about something already saved has a box of its
+ * any message up until then. An `important` warning about something already saved stands on its
  * own: only its close button, or a newer warning, takes it away.
  * @param {string} message
  * @param {{ important?: boolean, alert?: boolean, stay?: boolean, action?: { label: string, run: () => unknown } | null }} [options]
  */
 export function toast(message, { action = null, important = false, alert = false, stay = false } = {}) {
-  const el = $(important ? '#save-warning' : '#toast');
-  const close = important ? () => { el.hidden = true; } : clearToast;
-  if (!important) {
-    clearTimeout(toastTimer);
-    el.setAttribute('role', alert ? 'alert' : 'status');
-    el.classList.toggle('is-alert', alert);
-  }
-  el.textContent = message;
-  /** @param {string} label @param {string} name @param {() => unknown} run */
-  const button = (label, name, run) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = name;
-    b.textContent = label;
-    b.addEventListener('click', () => {
-      close();
-      run();
-    });
-    el.append(' ', b);
-    return b;
-  };
-  if (action) button(action.label, 'toast-action', action.run);
-  if (alert || important) button('×', 'toast-close', () => {}).setAttribute('aria-label', 'Close this message');
-  el.hidden = false;
-  if (!alert && !important && !stay) toastTimer = setTimeout(clearToast, action ? 10000 : 3200);
+  // The first sentence is the news and the rest explains it.
+  const [, title = message, description = ''] = /^(.+?[.!?] )(.+)$/s.exec(message) ?? [];
+  frame.say({
+    title, description: description || undefined, busy: stay && !alert,
+    tone: important ? 'warning' : alert ? 'danger' : /^(Saved|Undone|Redone|Created)/.test(message) ? 'success' : 'info',
+    duration: alert || important || stay ? 0 : action ? 10000 : 3200,
+    action: action ? { label: action.label, onPress: action.run } : undefined,
+  });
 }
 
-export function clearToast() {
-  clearTimeout(toastTimer);
-  $('#toast').hidden = true;
-}
+export const clearToast = () => frame.hush();
 
 /** A wide table can be scrolled from the keyboard, and says so, only while it overflows.
  * Returns what stops watching.
@@ -260,19 +230,5 @@ export function rememberFold(id, open) {
 }
 /** Whether a section was left open. @param {string} id */
 export const foldIsOpen = (id) => openFolds().has(id);
-/**
- * @param {string} id
- * @param {string} summary  HTML
- * @param {string} body     HTML
- * @param {{ attrs?: string }} [options]
- */
-export function fold(id, summary, body, { attrs = '' } = {}) {
-  return `<details class="fold" data-fold="${esc(id)}"${attrs}${openFolds().has(id) ? ' open' : ''}><summary>${summary}</summary>${body}</details>`;
-}
-
-/** @param {string} attr @param {string} label */
-export const bulletTool = (attr, label) => `<button type="button" class="bullet-tool" ${attr}>${label}</button>`;
-/** A bullet's tools wait behind one small button, so they never cover the lines around it. @param {string} buttons */
-export const bulletMenu = (buttons) => `<span class="bullet-tools has-more"><button type="button" class="bullet-more" aria-label="Actions for this bullet" aria-expanded="false"></button><span class="bullet-menu" role="group" aria-label="Bullet actions">${buttons}</span></span>`;
 /** @param {import('../lib/types.js').PairStatus} s */
 export const pileUrl = s => s.first ? '/review' : `/review?show=${s.pile}`;

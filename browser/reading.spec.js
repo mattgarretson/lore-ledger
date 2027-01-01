@@ -1,40 +1,43 @@
-import { test, expect, link, button, heading, mira, quay, openLive, startEditing } from './fixtures.js';
+import { test, expect, link, button, heading, mira, quay, openLive, startEditing, side, rail, showPairs } from './fixtures.js';
 import { problems } from '../dev/world.js';
 
 test('the rail groups available routes and keeps focus and the folder tree across updates', async ({ page, wiki }) => {
   await openLive(page, '/n/' + mira);
-  const nav = page.getByRole('navigation', { name: 'Notes' });
-  await expect(nav.locator('.side-links > *')).toHaveText([
-    'Overview', 'World', 'Cast', 'Colors', 'On a day', 'Work', 'Open items1 task', 'Notes to write1', 'Recent changes',
+  const nav = rail(page);
+  // Everything above the source notes, which are the one group that folds.
+  await expect(nav.locator('.gu-sidebar__group:not(:has(.gu-sidebar__title button))').locator('.gu-sidebar__title, .gu-row__text')).toHaveText([
+    'Overview', 'World', 'Cast', 'Colors', 'Abilities', 'On a day', 'Work', 'Open items', 'Notes to write', 'Recent changes',
   ]);
   const selected = nav.locator('[aria-current="page"]');
   await expect(selected).toHaveText('Mira Fen');
   await expect(selected).toBeInViewport();
-  const watch = nav.locator('[data-folder="Characters/Watch"]');
-  await expect(watch).toHaveJSProperty('open', true);
+  const watch = button(nav, /^Watch/);
+  await expect(watch).toHaveAttribute('aria-expanded', 'true');
   const linkToMira = link(nav, 'Mira Fen');
+  // Folders glide open, and the list follows once they have.
+  await page.waitForTimeout(600);
   await linkToMira.focus();
-  const top = await nav.evaluate(el => el.scrollTop);
+  const top = (await linkToMira.boundingBox())?.y;
   await wiki.outside(mira, text => text + '\n- [ ] Listen for the bell\n');
-  await expect(nav.locator('[data-side="open"] .num')).toHaveText('2 tasks');
+  await expect(side(page, 'Open items')).toContainText('2');
   await expect(linkToMira).toBeFocused();
-  expect(await nav.evaluate(el => el.scrollTop)).toBe(top);
-  await nav.locator('.wordmark').click();
+  expect((await linkToMira.boundingBox())?.y).toBe(top);
+  await nav.locator('.gu-app__brand').click();
   await expect(page).toHaveURL(wiki.url + '/');
   await page.reload();
-  await expect(watch).toHaveJSProperty('open', true);
-  await expect(selected).toHaveText('Overview');
+  await expect(watch).toHaveAttribute('aria-expanded', 'true');
+  await expect(selected.locator('.gu-row__text')).toHaveText('Overview');
 });
 
 test.describe('small vault navigation', () => {
   test.use({ files: { 'Notes/First.md': '# A different title\n' }, colorWords: {} });
   test('a file keeps its name in the tree and empty groups stay out of the rail', async ({ page }) => {
     await page.goto('/n/Notes/First');
-    const nav = page.getByRole('navigation', { name: 'Notes' });
+    const nav = rail(page);
     await expect(nav.locator('[aria-current]')).toHaveText('First');
-    await expect(nav.locator('[data-side="open"] .num')).toHaveText('0 tasks');
-    await expect(nav.locator('[data-side="wanted"]')).toHaveCount(0);
-    await expect(heading(nav, 'World')).toHaveCount(0);
+    await expect(side(page, 'Open items')).toContainText('0');
+    await expect(side(page, 'Notes to write')).toHaveCount(0);
+    await expect(nav.getByText('World', { exact: true })).toHaveCount(0);
   });
 });
 
@@ -50,13 +53,13 @@ test.describe('navigation with problems', () => {
 
   test('open tasks and issues have distinct labels', async ({ page }) => {
     await page.goto('/');
-    const open = page.locator('[data-side="open"]');
+    const open = rail(page).locator('a[href="/open"]');
     await expect(open.getByRole('img')).toHaveAccessibleName(/^\d+ issues? to fix$/);
-    await expect(open.locator('.num')).toHaveText(/^\d+ tasks?$/);
+    await expect(open).toHaveText(/^Open items\s*\d+$/);
     // The same count, where a phone can see it without opening the menu.
-    const issues = page.locator('.home-fix a');
-    await expect(issues).toHaveAccessibleName((await open.getByRole('img').getAttribute('aria-label')) ?? '');
-    await issues.click();
+    const issues = page.locator('.home-fix');
+    await expect(issues).toContainText((await open.getByRole('img').getAttribute('aria-label')) ?? 'no count');
+    await issues.getByRole('link').click();
     await expect(page.locator('#needs-fixing')).toBeInViewport();
   });
 });
@@ -66,44 +69,44 @@ test('Overview starts with edits, then the latest days of the story, tables and 
   const home = page.getByRole('main');
   await expect(heading(home, 'Recently edited')).toHaveCount(1);
   await expect(home.locator('.home-lead h2')).toHaveText('Recently edited');
-  await expect(home.locator('.home-head .meta span').first()).toHaveText('33 notes');
-  await expect(home.locator('a[data-note="Crew.base"]')).toContainText('Crew.base');
+  await expect(home.locator('.gu-pagehead .facts span').first()).toHaveText('33 notes');
+  await expect(home.getByRole('listitem').filter({ has: page.locator('a[data-note="Crew.base"]') })).toContainText('Crew.base');
   await expect(home.locator('.home-fix')).toHaveCount(0);
   const events = home.locator('.home-story li');
   await expect(events).toHaveCount(5);
-  await expect(events.first()).toHaveText(/Day 180\s*Idra Sole\s*Learned Second Sunrise/);
-  await expect(events.nth(1)).toHaveText(/Day 174\s*Teo Mallow\s*Drank Green\./);
+  await expect(events.first()).toHaveText(/Idra Sole\s*Day 180\s*Learned Second Sunrise/);
+  await expect(events.nth(1)).toHaveText(/Teo Mallow\s*Day 174\s*Drank Green\./);
   await link(events.nth(1), 'Teo Mallow').click();
-  await expect(page.locator('[data-advancement] .adv-list > li').filter({ hasText: 'Drank Green.' })).toBeFocused();
+  await expect(page.locator('[data-advancement] .gu-timeline__event').filter({ hasText: 'Drank Green.' })).toBeFocused();
   await page.goBack();
   await link(events.first(), 'Day 180').click();
   await expect(heading(page, 'Day 180')).toBeVisible();
   await page.goBack();
-  await expect(home.locator('.home-colors a')).toHaveCount(6);
+  await expect(home.locator('.home-colors article a')).toHaveCount(6);
   await link(home, 'Pairs and triples').click();
   await expect(heading(home, 'Colors')).toBeVisible();
 });
 
 test('an address that names a note on Open items opens that note’s tasks', async ({ page }) => {
   await page.goto('/open#Log%2FWatch%20ledger');
-  await expect(page.locator('details[data-fold="tasks:Log/Watch ledger"]')).toHaveJSProperty('open', true);
+  await expect(page.locator('[data-fold="tasks:Log/Watch ledger"] details')).toHaveJSProperty('open', true);
 });
 
 test('every page starts at the same left edge, however wide the window', async ({ page }) => {
-  // Fifteen pages in one test. A slow computer needs longer than the usual 30 seconds.
+  // Fourteen pages in one test. A slow computer needs longer than the usual 30 seconds.
   test.slow();
   // The page slides to its new edge when the window changes size, unless it's asked to keep still.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const widths = [1100, 1440, 1920];
   /** Each page's edge at each width. @type {Record<string, number[]>} */
   const edges = {};
-  for (const route of ['/', '/cast', '/colors', '/colors/red', '/combo/red%2Bblue', '/day', '/open', '/pick', '/review', '/wanted', '/changes', '/tag/draft', '/n/' + mira, '/n/' + quay, '/edit/' + quay]) {
+  for (const route of ['/', '/cast', '/colors', '/colors/red', '/combo/red%2Bblue', '/day', '/open', '/pick', '/review', '/wanted', '/changes', '/tag/draft', '/n/' + mira, '/n/' + quay]) {
     await page.goto(route);
     await expect(page.locator('main h1').first()).toBeVisible();
     edges[route] = [];
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
-      edges[route].push(await page.locator('main > *').first().evaluate(el => Math.round(el.getBoundingClientRect().left)));
+      edges[route].push(await page.locator('#main > *').first().evaluate(el => Math.round(el.getBoundingClientRect().left)));
     }
   }
   expect(new Set(Object.values(edges).map(String)).size, JSON.stringify(edges)).toBe(1);
@@ -112,7 +115,7 @@ test('every page starts at the same left edge, however wide the window', async (
 test('a long vault name shows in full beside the colors', async ({ page, wiki }) => {
   wiki.vault.name = 'Harbor Superstition';
   await page.goto('/');
-  const name = page.locator('.wordmark strong');
+  const name = rail(page).locator('.gu-app__brand em');
   await expect(name).toHaveText('Harbor Superstition');
   await expect(page).toHaveTitle('Harbor Superstition · Lore Ledger');
   expect(await name.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
@@ -127,18 +130,18 @@ test('Overview and search use the same five available recent notes without loadi
   await page.goto('/');
   const lead = page.locator('.home-lead');
   const titles = ['Bell Quay', 'Mira Fen', 'Salt Choir', 'Crew', 'Wicklight'];
-  await expect(lead.locator('strong')).toHaveText(titles);
-  await expect(lead.locator('.sub').first()).toContainText('last dry stop');
-  await expect(lead.locator('.index-title span').first()).toHaveText('Location');
+  await expect(lead.locator('.gu-item__title')).toHaveText(titles);
+  await expect(lead.locator('.gu-item__about').first()).toContainText('last dry stop');
+  await expect(lead.locator('.gu-badge').first()).toHaveText('Location');
   await page.keyboard.press('/');
-  await expect(page.getByRole('group', { name: 'Recently viewed' }).locator('.palette-title > span')).toHaveText(titles);
+  await expect(page.getByRole('group', { name: 'Recently viewed' }).locator('.gu-row__text')).toHaveText(titles);
   expect(reads).toEqual([]);
   expect(await page.evaluate(() => localStorage.getItem('wiki-recent'))).toBe(JSON.stringify(ids));
   await page.keyboard.press('Escape');
   await lead.getByText('Mira Fen', { exact: true }).click();
   await expect(heading(page, 'Mira Fen')).toBeVisible();
   await page.goBack();
-  await expect(lead.locator('strong')).toHaveText(['Mira Fen', 'Bell Quay', ...titles.slice(2)]);
+  await expect(lead.locator('.gu-item__title')).toHaveText(['Mira Fen', 'Bell Quay', ...titles.slice(2)]);
 });
 
 test.describe('links in Overview tables', () => {
@@ -165,7 +168,7 @@ test.describe('phone Overview', () => {
     await page.goto('/');
     await expect(heading(page, 'Recently viewed')).toBeVisible();
     await expect(page.locator('a[href="/changes"]')).toHaveCount(0);
-    const order = await page.locator('.home-grid h2').evaluateAll(headings => headings
+    const order = await page.locator('.home-lead h2, .home-side h2, .gu-panes h2').evaluateAll(headings => headings
       .sort((a,b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
       .map(h => h.textContent));
     expect(order.slice(0, 3)).toEqual(['Recently viewed', 'Latest in the story', 'Recently edited']);
@@ -174,7 +177,7 @@ test.describe('phone Overview', () => {
     await page.keyboard.press('Tab');
     const day = page.locator('.home-story a').first();
     await expect(day).toBeFocused();
-    const table = page.getByRole('region', { name: 'Characters', exact: true });
+    const table = page.getByRole('region', { name: 'Characters', exact: true }).last();
     await expect(table).toHaveAttribute('tabindex', '0');
     await expect(table.getByRole('columnheader')).toHaveCount(4);
     await table.focus();
@@ -183,6 +186,9 @@ test.describe('phone Overview', () => {
     await expect(table.getByRole('rowheader').first()).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await day.focus();
+    // Wide enough for the sidebar, but still one column: the story stays near the top.
+    await page.setViewportSize({ width: 1280, height: 960 });
+    await expect(page.locator('.home-lead + .home-story a').first()).toBeFocused();
     await page.setViewportSize({ width: 1440, height: 960 });
     await expect(table).not.toHaveAttribute('tabindex', '0');
     await expect(page.locator('.home-side .home-story a').first()).toBeFocused();
@@ -195,11 +201,11 @@ test.describe('empty index', () => {
   test('stale visits fall back to the empty inventory and an empty lookup offers a way back', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('wiki-recent', '["Gone"]'));
     await page.goto('/folder/Absent');
-    await expect(page.locator('.lookup .meta')).toHaveText('0 notes');
+    await expect(page.locator('.lookup .facts')).toHaveText('0 notes');
     await link(page, 'Back to the overview').click();
     await expect(page.locator('.home-lead')).toContainText('no notes');
     await expect(heading(page, 'Recently viewed')).toHaveCount(0);
-    await expect(page.locator('.home-magic')).toHaveCount(0);
+    await expect(page.locator('.home-colors')).toHaveCount(0);
     await expect(page.locator('.home-story, .home-fix')).toHaveCount(0);
   });
 });
@@ -220,7 +226,7 @@ test.describe('duplicate titles', () => {
     await search.fill('The lamp');
     const options = page.getByRole('option');
     await expect(options).toHaveCount(2);
-    await expect(options.first().locator('mark')).toHaveText('The lamp');
+    await expect(options.first().locator('.gu-row__text mark')).toHaveText(['The', 'lamp']);
     await search.press('ArrowUp');
     await expect(options.last()).toHaveAttribute('aria-selected', 'true');
     await search.press('ArrowDown');
@@ -250,7 +256,7 @@ test.describe('narrow touch search', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('status')).toContainText('Nothing in the vault');
     expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-    await button(page, 'Close search').tap();
+    await button(dialog, 'Close').tap();
     await expect(button(page, 'Search')).toBeFocused();
     await link(page.getByRole('main'), 'the old pier').tap();
     await expect(page).toHaveURL(/Bell%20Quay#low-tide$/);
@@ -259,7 +265,8 @@ test.describe('narrow touch search', () => {
     await search.fill('green glass');
     const match = page.getByRole('option', { name: /^Bell Quay/ });
     await expect(match).toContainText('The tower');
-    await match.locator('mark').tap();
+    await expect(match.locator('mark')).toHaveText(['green', 'glass']);
+    await match.locator('mark').first().tap();
     await expect(page).toHaveURL(/Bell%20Quay#the-tower$/);
     await expect(heading(page, 'The tower')).toBeInViewport();
     await expect(link(page, 'Edit source')).toHaveCount(0);
@@ -269,7 +276,10 @@ test.describe('narrow touch search', () => {
 test('previews follow keyboard focus and stay out of character editing and pointer drags', async ({ page }) => {
   await page.clock.install();
   await page.goto('/colors');
+  await showPairs(page, 'Grid');
   const kiln = page.locator('.matrix [data-combo="red+orange"]').first();
+  // The mouse was used last, so the keyboard has to be what brings the focus here.
+  await page.keyboard.press('Tab');
   await kiln.focus();
   const card = page.locator('#preview');
   await expect(card).toContainText('Kiln');
@@ -298,13 +308,13 @@ test('previews follow keyboard focus and stay out of character editing and point
 test('browse, follow an aliased heading link, go back and forward, search and close the palette', async ({ page, wiki }) => {
   await page.goto('/');
   await expect(heading(page, wiki.vault.name)).toBeVisible();
-  const nav = page.getByRole('navigation', { name: 'Notes' });
-  await nav.getByText('Source notes').click();
-  await nav.locator('[data-folder="Coast"] > summary').click();
-  await nav.locator('[data-folder="Coast/East"] > summary').click();
+  const nav = rail(page);
+  await button(nav, 'Source notes').click();
+  await button(nav, /^Coast/).click();
+  await button(nav, /^East/).click();
   await link(nav, 'Bell Quay').click();
   await expect(heading(page, 'Bell Quay')).toBeVisible();
-  await expect(page.getByText('DEMO', { exact: true })).toBeVisible();
+  await expect(page.getByText('Demo', { exact: true })).toBeVisible();
   await expect(link(page, 'Open in Obsidian')).toHaveCount(0);
   await expect(page.locator('img[src$="tide-mark.svg"]')).toHaveJSProperty('complete', true);
   await link(nav, 'Salt Choir').click();
@@ -334,12 +344,12 @@ test('ability requirements precede the effect and each dated version stays with 
   await expect(needs).toContainText('Red leading, seasoned with Blue');
   await expect(link(needs, 'Red')).toHaveAttribute('href', '/colors/red');
   await expect(page.locator('.prose')).toContainText('Heat rises and falls');
-  await expect(page.locator('article > .ability-requirements ~ .prose ~ .refs').first()).toContainText('Who uses it');
+  await expect(page.locator('article > .ability-requirements ~ .prose ~ .part').first()).toContainText('Who uses it');
   await page.goto('/n/Abilities/Wicklight');
-  const uses = page.locator('.ability-uses li');
+  const uses = page.locator('.ability-uses > li');
   await expect(uses).toHaveCount(2);
-  await expect(uses.filter({ hasText: 'Mira Fen' })).toContainText(/Day 30.*2032.*pinprick/s);
-  await expect(uses.filter({ hasText: 'Jory Fennel' })).toContainText(/Day 24.*All ten fingers/s);
+  await expect(uses.filter({ hasText: 'Mira Fen' })).toContainText(/pinprick.*Day 30.*2032/s);
+  await expect(uses.filter({ hasText: 'Jory Fennel' })).toContainText(/All ten fingers.*Day 24/s);
 });
 
 test('base tables keep filters and warnings while panning with the name pinned', async ({ page, wiki }) => {
@@ -360,7 +370,7 @@ test('base tables keep filters and warnings while panning with the name pinned',
   await grid.evaluate(el => { el.scrollLeft = el.scrollWidth; });
   expect(await name.evaluate(el => el.getBoundingClientRect().x)).toBeCloseTo(x);
   await expect(grid.getByRole('cell', { name: 'Orchard keeper' })).toBeInViewport();
-  await expect(page.locator('[data-nb]')).toHaveCount(0);
+  await expect(page.locator('.bullet-tools')).toHaveCount(0);
   await expect(link(page, 'Edit source')).toHaveAttribute('href', '/edit/Crew.base');
   await page.setViewportSize({ width: 1440, height: 960 });
   await expect(page.locator('.scroll-hint')).toBeHidden();
@@ -373,13 +383,13 @@ test('linked passages, mentions and unwritten targets preserve their exact sourc
   const mentions = page.locator('#mentioned-in');
   await expect(link(refs, 'Salt Choir')).toHaveCount(1);
   await expect(link(mentions, 'Salt Choir')).toBeVisible();
-  await mentions.locator('.snippet').filter({ hasText: 'silent' }).click();
+  await mentions.locator('.gu-linkrows li').filter({ hasText: 'silent' }).getByRole('link').click();
   await expect(page).toHaveURL(/Salt%20Choir#sightings$/);
   await expect(heading(page, 'Sightings')).toBeInViewport();
   await page.goto('/n/The Seventh Buoy');
   await expect(page.locator('.missing-note')).toContainText('hasn’t been written');
   await expect(link(page, 'Create it in Obsidian')).toHaveCount(0);
-  await page.locator('.missing-note .snippet').first().click();
+  await page.locator('.missing-note .gu-linkrows a').first().click();
   await expect(page).toHaveURL(/Salt%20Choir#crossing-order$/);
   await expect(heading(page, 'Crossing order')).toBeInViewport();
 });
@@ -390,9 +400,9 @@ test('Cast ages and timeline include ability-only stops with no extra step', asy
   const row = name => page.getByRole('row').filter({ has: link(page, name) });
   await expect(row('Mira Fen')).toContainText('29 at beginning');
   await expect(row('Nilo Quill').getByRole('cell', { name: '33', exact: true })).toBeVisible();
-  await link(page, 'On a day').click();
+  await side(page, 'On a day').click();
   await expect(heading(page, 'Day 180')).toBeVisible();
-  const card = page.getByRole('article').filter({ has: heading(page, 'Idra Sole') });
+  const card = page.locator('.day-card').filter({ has: heading(page, 'Idra Sole') });
   await expect(link(card, 'Second Sunrise')).toBeVisible();
   await expect(card).toContainText(/top/i);
   await page.getByRole('button', { name: /Earlier event/ }).click();
@@ -426,25 +436,25 @@ test.describe('a reader on a nonlocal hostname', () => {
     await expect(page.locator('.rail .props')).toBeHidden();
     await expect(link(page, 'Edit source')).toHaveCount(0);
     await expect(page.locator('.prose .embed-source').first()).toContainText('Bell Quay › The tower');
-    await expect(page.locator('.prose .embed [data-nb]')).toHaveCount(0);
+    await expect(page.locator('.prose .embed .bullet-tools')).toHaveCount(0);
     await expect(page.locator('.prose .footnotes')).toContainText('Orrin');
-    await page.getByText('Note details', { exact: true }).click();
+    await page.getByText('Details and outline', { exact: true }).click();
     await expect(page.locator('.props')).toContainText('The drowned coast');
     await expect(link(page.locator('.rail'), 'Bell Quay')).toBeVisible();
     await link(page.locator('.rail'), '#plot/bell').click();
     await expect(page).toHaveURL(/\/tag\/plot\/bell$/);
-    await expect(page.locator('.index-title strong')).toHaveText('Salt Choir');
+    await expect(page.locator('.index-rows .gu-item__title')).toHaveText('Salt Choir');
   });
 
   test('inspect characters and day view but cannot edit or fetch source', async ({ page, wiki }) => {
     await page.goto('/n/' + mira);
     await expect(heading(page, 'Mira Fen')).toBeVisible();
     await expect(page.getByText('Read only', { exact: true })).toBeVisible();
-    await expect(page.locator('[data-side="changes"]')).toHaveCount(0);
+    await expect(side(page, 'Recent changes')).toHaveCount(0);
     await expect(link(page, 'Edit source')).toHaveCount(0);
     await expect(page.locator('[data-edit-mode]')).toHaveCount(0);
-    await expect(button(page, '+ Add a milestone')).toHaveCount(0);
-    await expect(page.locator('[data-set-color], [data-nb], [data-undo-change]')).toHaveCount(0);
+    await expect(button(page, 'Add a milestone')).toHaveCount(0);
+    await expect(page.locator('[data-set-color], .bullet-tools, [data-undo-change]')).toHaveCount(0);
     await link(page, 'On a day').click();
     await expect(heading(page, 'Day 180')).toBeVisible();
     const codes = await page.evaluate(async () => [

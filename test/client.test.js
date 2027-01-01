@@ -81,5 +81,26 @@ test('every .jsx file the wiki has can be built', async () => {
   const folder = new URL('../public/', import.meta.url);
   const pages = (await readdir(folder)).filter((f) => f.endsWith('.jsx')).map((f) => f.slice(0, -1));
   const { scripts } = await clientFiles(path.resolve(import.meta.dirname, '../public'));
-  assert.deepEqual([...scripts].sort(), pages.sort());
+  assert.deepEqual([...scripts].sort(), [...pages, 'entis/index.css', 'entis/index.js'].sort());
+});
+
+test('a copy without the Entis parts says so instead of showing blank pages', async (t) => {
+  const made = await temporaryFiles({ 'page.jsx': "import { Button } from './entis/index.js';\nexport const Page = () => <Button>Save</Button>;\n" });
+  t.after(made.cleanup);
+  await assert.rejects(clientFiles(made.root), /public\/entis is missing.*copy it over/);
+});
+
+test('the Entis parts are joined into one script and one stylesheet, and use the page’s own Preact', async (t) => {
+  const client = await clientFiles(path.resolve(import.meta.dirname, '../public'));
+  const wiki = await tempWiki({ 'Note.md': 'Hello.\n' }, {}, { client });
+  t.after(wiki.stop);
+  const script = await fetch(wiki.base + '/entis/index.js');
+  assert.match(script.headers.get('content-type'), /javascript/);
+  const code = await script.text();
+  assert.match(code, /from ?"preact\/hooks"/, 'a second copy of Preact would break every part');
+  assert.match(code, /export ?\{[^}]*\bButton\b/);
+  const styles = await fetch(wiki.base + '/entis/index.css');
+  assert.match(styles.headers.get('content-type'), /css/);
+  assert.match(await styles.text(), /\.gu-button/);
+  assert.match((await fetch(wiki.base + '/entis/Button.tsx')).headers.get('content-type'), /html/, 'the source itself isn’t given out');
 });

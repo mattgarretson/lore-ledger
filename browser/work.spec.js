@@ -4,7 +4,7 @@ import { test, expect, button, link, heading, put, quay } from './fixtures.js';
 test('Open items keeps decisions and unchecked tasks apart', async ({ page }) => {
   await page.goto('/open');
   await expect(heading(page, 'Decisions still to make')).toBeVisible();
-  await expect(heading(page, /^Unchecked tasks \d+$/)).toBeVisible();
+  await expect(heading(page, 'Unchecked tasks')).toBeVisible();
   await expect(link(page, 'Give me a random one')).toBeVisible();
   await expect(link(page, 'Finished')).toBeVisible();
 });
@@ -13,7 +13,7 @@ test('review keeps the evidence beside the pair and can jump to the verdict', as
   await page.setViewportSize({ width: 1280, height: 600 });
   await page.goto('/review?pair=red%2Bblue');
   await expect(page.getByText('Opened by name. It isn’t in the not reviewed pile.')).toBeVisible();
-  const [left, right] = await page.locator('.review-cols > div').evaluateAll(cols => cols.map(c => c.getBoundingClientRect().x));
+  const [left, right] = await page.locator('.review-card .halves').first().locator(':scope > *').evaluateAll(cols => cols.map(c => c.getBoundingClientRect().x));
   expect(right).toBeGreaterThan(left ?? Infinity);
   await button(page, 'Go to the verdict ↓').click();
   await expect(page.getByLabel('Note on this review')).toBeFocused();
@@ -30,7 +30,7 @@ test('after a verdict, Undo says what it puts back', async ({ page }) => {
 test('Finished jumps between done and set aside', async ({ page }) => {
   await page.goto('/archive');
   await link(page, /^Don’t care \(\d+\)$/).click();
-  await expect(heading(page, /^Don’t care \d+$/)).toBeInViewport();
+  await expect(heading(page, 'Don’t care')).toBeInViewport();
 });
 
 test('a note to write links to each place that asks for it', async ({ page }) => {
@@ -41,9 +41,10 @@ test('a note to write links to each place that asks for it', async ({ page }) =>
 
 test('Recent changes explains Undo and Redo and says which can’t be undone', async ({ page, wiki }) => {
   await page.goto('/changes');
-  await expect(page.getByText('No changes yet. Saves made here will be listed.')).toBeVisible();
+  await expect(heading(page, 'No changes yet')).toBeVisible();
+  await expect(page.getByText('Saves made here will be listed.')).toBeVisible();
   await page.goto('/n/' + quay);
-  await button(page, '+ Add a bullet').click();
+  await button(page, 'Add a bullet').click();
   await page.locator('textarea[data-inline-edit]').fill('One more net');
   await put(page, 'note-bullet', () => page.locator('textarea[data-inline-edit]').press('Enter'));
   await page.goto('/changes');

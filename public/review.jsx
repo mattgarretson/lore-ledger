@@ -1,8 +1,9 @@
 // Going through pairs one at a time: what the pair is beside what the walls say about it,
 // then a verdict. The verdict is stored at the end of the pair's own line in the note.
 import { h } from 'preact';
-import { mountRoot, useAction } from './components.js';
-import { ReviewNote, UndoBar, focusResult } from './review-controls.js';
+import { Alert, Button, Empty, Text } from './entis/index.js';
+import { Buttons, mountRoot, PageHead, Section, useAction } from './components.js';
+import { PickFrom, ReviewNote, UndoBar, focusResult } from './review-controls.js';
 import { $, setPage, pileUrl } from './shared.js';
 import { save, showFailure, world } from './data.js';
 import { canReplace } from './inline-edit.js';
@@ -53,7 +54,7 @@ function PairCard({ host, pair, details, statuses, moveOn, previous, empty, canE
     box.scrollIntoView({ block: 'center' });
     box.focus({ preventScroll: true });
   };
-  if (!pair) return <>{bar}<p class="message" tabindex={-1}>{empty}</p></>;
+  if (!pair) return <>{bar}<Empty kind="list" title={empty} /></>;
 
   const { key, expected, source: { id } } = pair;
   const original = pair.statusNote?.raw ?? '';
@@ -79,21 +80,20 @@ function PairCard({ host, pair, details, statuses, moveOn, previous, empty, canE
     } : null, res.kind === 'saved-stale');
   });
   return <>{bar}
-    <article class="pick-card review-card" aria-busy={busy}>
-      {canEdit && <button type="button" class="button-plain to-verdict" onClick={toVerdict}>Go to the verdict ↓</button>}
+    <article class="sheet review-card" aria-busy={busy}>
+      {canEdit && <Buttons><Button size="sm" variant="secondary" className="to-verdict" onClick={toVerdict}>Go to the verdict ↓</Button></Buttons>}
       <div inert={busy}>{details}</div>
-      {canEdit ? <>
+      {canEdit ? (<Section title="Your verdict">
         {h(ReviewNote, { id: 'review-note', label: 'Note on this review', rows: 3, busy,
           placeholder: 'Optional. Saved with the pair, in its note.', original, find, edit, discard: () => find()?.discard() })}
-        <div class="pick-actions">
+        <Buttons>
           {statuses.filter(s => !(s.clearsNote && pair.status === s.key)).map(s => (
-            <button type="button" key={s.key} class={s.primary ? 'button-solid' : 'button-plain'}
-              disabled={busy} onClick={() => decide(s)}>{s.action}</button>
+            <Button key={s.key} variant={s.primary ? 'primary' : 'secondary'} disabled={busy} onClick={() => decide(s)}>{s.action}</Button>
           ))}
-          {moveOn && (<button type="button" class="button-plain pick-skip" data-next disabled={busy}
-            onClick={() => run(async () => advance(moveOn.key, false, null))}>Next pair</button>)}
-        </div>
-      </> : <p class="hub-sub">Reviewing only works on the computer running the wiki.</p>}
+          {moveOn && (<Button variant="ghost" data-next="" disabled={busy}
+            onClick={() => run(async () => advance(moveOn.key, false, null))}>Next pair</Button>)}
+        </Buttons>
+      </Section>) : <Text kind="note">Reviewing only works on the computer running the wiki.</Text>}
     </article></>;
 }
 
@@ -116,7 +116,7 @@ export function viewReview(scope, reviewCard) {
   }
 
   return {
-    html: '<div class="wide pick review" data-review></div>',
+    html: '<div class="sheet" data-review></div>',
     busy: () => !!document.querySelector('#review-note:is(:focus,[data-draft])'),
     cleanup: ({ leaving }) => {
       if (leaving) {
@@ -139,7 +139,7 @@ export function viewReview(scope, reviewCard) {
         undo = previous;
         scope.replace(pin && key ? here + (here.includes('?') ? '&' : '?') + 'pair=' + encodeURIComponent(key) : here);
         if (stale) {
-          render(<p class="message" role="alert">Saved. The pairs couldn’t refresh. <button type="button" data-retry>Try again</button></p>);
+          render(<Alert tone="danger" action={<Button size="sm" variant="secondary" data-retry="">Try again</Button>}>Saved. The pairs couldn’t refresh.</Alert>);
         } else draw();
         scope.redrawn();
         // Focus forces layout. Only the final card in a frame needs it.
@@ -149,7 +149,7 @@ export function viewReview(scope, reviewCard) {
           scrollTo(0, 0);
           focusFrame = requestAnimationFrame(() => {
             if (document.activeElement === document.body) {
-              focusResult(host, '.review-name, .message button, .message[tabindex]');
+              focusResult(host, '.name .gu-card__title, [data-retry], .gu-empty h2, .gu-empty h3');
             }
           });
         }
@@ -157,7 +157,7 @@ export function viewReview(scope, reviewCard) {
 
       const draw = () => {
         if (!world.magic) {
-          render(<p tabindex={-1} class="message">No pairs available.</p>);
+          render(<Empty kind="list" title="No pairs available" />);
           return;
         }
         const { pairs } = world.magic;
@@ -169,15 +169,11 @@ export function viewReview(scope, reviewCard) {
         const next = pile.length ? pile[(at + 1) % pile.length] : null;
         const count = (/** @type {string} */ status) => pairs.filter(p => p.status === status).length;
         render(<>
-          <header class="note-head"><h1>Review pairs</h1>
-            <div class="meta"><span>{count(finished.key)} of {pairs.length} {finished.label.toLowerCase()}</span>
-              <a href="/colors">See the grid</a><a href="/open">Open items</a></div>
-          </header>
-          <nav class="pick-from" aria-label="Which pairs">
-            {piles.map(s => <a key={s.key} href={pileUrl(s)} aria-current={s === current ? 'true' : undefined}>{s.label} <small>{count(s.key)}</small></a>)}
-          </nav>
-          {at >= 0 ? <p class="hub-sub">{at + 1} of {pile.length} {current.label.toLowerCase()}</p>
-            : pair && <p class="hub-sub">Opened by name. It isn’t in the {current.label.toLowerCase()} pile.</p>}
+          <PageHead title="Review pairs" meta={<><span>{count(finished.key)} of {pairs.length} {finished.label.toLowerCase()}</span>
+            <a class="gu-link" href="/colors">See the grid</a><a class="gu-link" href="/open">Open items</a></>} />
+          <PickFrom label="Which pairs" links={piles.map(s => ({ href: pileUrl(s), label: `${s.label} (${count(s.key)})`, on: s === current }))} />
+          {at >= 0 ? <Text kind="note">{at + 1} of {pile.length} {current.label.toLowerCase()}</Text>
+            : pair && <Text kind="note">Opened by name. It isn’t in the {current.label.toLowerCase()} pile.</Text>}
           {h(PairCard, { key: ++serial, host, pair, statuses, details: pair && reviewCard(pair),
             canEdit: world.canEdit, empty: current.empty ?? 'No pairs left.', previous: undo, advance,
             moveOn: next && next !== pair ? next : null })}

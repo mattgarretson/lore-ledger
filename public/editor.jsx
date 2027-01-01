@@ -1,7 +1,10 @@
 // Editing a note's real file. The server refuses to save over a version you
 // haven't seen, so this page's main job is never to lose what you've typed.
 
-import { $, COULD_NOT_SAVE, api, esc, folderCrumbs, noteUrl, setPage } from './shared.js';
+import { render } from 'preact';
+import { Alert, Button, Empty, LinkButton, Text, Textarea } from './entis/index.js';
+import { Buttons, PageHead, preactView, Section } from './components.js';
+import { $, COULD_NOT_SAVE, api, folderCrumbs, noteUrl, setPage } from './shared.js';
 import { forgetNotes, loadNote, save as submit } from './data.js';
 
 /** @typedef {import('../lib/types.js').Revision} Revision */
@@ -43,6 +46,9 @@ function offsetOfHeading(text, heading) {
   return text.slice(at).split('\n', 1)[0]?.includes(word) ? at : null;
 }
 
+/** @param {string} why @param {string} id */
+const cannot = (why, id) => preactView('', <Empty kind="files" title={why} action={<LinkButton size="sm" variant="secondary" href={noteUrl(id)}>Back to the note</LinkButton>} />);
+
 /** @param {string} id @param {import('./navigation.js').Scope} scope */
 export async function loadEditor(id, scope) {
   const res = await source(id, scope.signal);
@@ -50,7 +56,7 @@ export async function loadEditor(id, scope) {
   return () => {
     if (!res.ok) {
       setPage('Edit', [{ label: 'Edit' }]);
-      return { html: `<p class="message">${esc(res.error)} <a href="${esc(noteUrl(id))}">Back to the note</a>.</p>` };
+      return cannot(res.error, id);
     }
     return viewEdit(res.body, scope);
   };
@@ -63,68 +69,83 @@ function viewEdit(body, scope) {
   setPage(`Editing ${title}`, [...folderCrumbs(folder), { label: title, href: noteUrl(id) }, { label: 'Edit' }]);
 
   if (body.text === null) {
-    return { html: `<p class="message">This file isn’t plain text the wiki can safely edit, so it’s been left alone. <a href="${esc(noteUrl(id))}">Back to the note</a>.</p>` };
+    return cannot('This file isn’t plain text the wiki can safely edit, so it’s been left alone.', id);
   }
-
-  // The textarea stays in one place for the life of the page. A conflict only reveals what's
-  // around it, so the cursor, selection and browser undo survive.
-  const html = `<div class="editor${wide ? ' is-wide' : ''}">
-    <header class="editor-bar">
-      <div class="editor-name"><h1>${esc(title)}</h1><span>${esc(path)}</span></div>
-      <span class="editor-status" role="status" data-status></span>
-      <button type="button" class="button-plain" data-width aria-pressed="${wide}">Wide view</button>
-      <button type="button" class="button-solid" data-save>Save</button>
-      <a class="button-link" href="${esc(noteUrl(id))}">Close</a>
-    </header>
-    <div data-warnings></div>
-    <section class="editor-conflict" data-conflict role="alert" hidden>
-      <h2 data-conflict-title></h2>
-      <p data-conflict-text></p>
-      <button type="button" class="button-plain editor-jump" data-to-other>Go to the other version</button>
-    </section>
-    <div class="editor-panes">
-      <div class="editor-pane">
-        <div class="editor-pane-head" data-compare hidden><h2>Your draft</h2><span>Editable</span></div>
-        <textarea class="editor-text" data-text aria-label="Text of ${esc(title)}" spellcheck="true"></textarea>
-      </div>
-      <div class="editor-pane" data-compare data-other-box hidden>
-        <div class="editor-pane-head"><h2>Other version</h2><span>Read only</span></div>
-        <textarea class="editor-other" readonly data-other aria-label="The other version of this note"></textarea>
-        <button type="button" class="button-plain editor-jump" data-to-draft>Back to your draft</button>
-      </div>
-    </div>
-    <section class="editor-choice" data-compare data-conflict-actions hidden>
-      <h2>Choose which version to keep</h2>
-      <p id="editor-choice-help">Saving yours replaces the other version with your draft. Using the other version replaces your draft with it.</p>
-      <div class="editor-actions" role="group" aria-describedby="editor-choice-help">
-        <button type="button" class="button-plain" data-overwrite>Save mine over it</button>
-        <button type="button" class="button-plain" data-take>Use the other version</button>
-      </div>
-    </section>
-  </div>`;
-
   const initial = { ...body, text: body.text };
-  return { html, wire: () => mountEditor(initial, scope) };
+  return {
+    html: '<div class="sheet source-editor" data-editor></div>',
+    wire: () => mountEditor(initial, scope),
+  };
+}
+
+/**
+ * @typedef {object} Look  everything the page shows besides what's in the boxes
+ * @property {string} status
+ * @property {boolean} canSave
+ * @property {boolean} saving
+ * @property {string[]} warnings
+ * @property {{ title: string, text: string } | null} problem
+ * @property {string | null} other  the other version's text, while there are two
+ * @property {{ save: () => void, width: () => void, toOther: () => void, toDraft: () => void, overwrite: () => void, take: () => void, input: () => void }} on
+ */
+
+/** The box the note is written in stays the same one for the life of the page. A conflict only shows
+ * what's around it, so the cursor, selection and browser undo survive.
+ * @param {{ body: import('../lib/types.js').SourceView, look: Look }} props */
+function Editor({ body: { id, title, path, text }, look: { status, canSave, saving, warnings, problem, other, on } }) {
+  const two = other !== null;
+  return <>
+    <PageHead title={title} meta={<><span>{path}</span><span role="status" data-status="">{status}</span></>}>
+      {!two && <Button variant="secondary" aria-pressed={wide} onClick={on.width}>Wide view</Button>}
+      <Button variant="primary" disabled={!canSave} onClick={on.save}>Save</Button>
+      <LinkButton variant="ghost" href={noteUrl(id)}>Close</LinkButton></PageHead>
+    {warnings.map((w) => <Alert key={w} tone="warning">{w}</Alert>)}
+    {problem && <Alert tone="danger" title={problem.title} action={two && <Button size="sm" variant="secondary" className="to-other" onClick={on.toOther}>Go to the other version</Button>}>{problem.text}</Alert>}
+    <div class="versions" data-two={two ? '' : undefined}>
+      <Textarea key="mine" label={`Text of ${title}`} hideLabel={!two} className="source-text" data-text="" spellcheck value={text ?? ''} onChange={on.input} />
+      {two && (<div class="sheet" key="other"><Textarea label="The other version of this note" className="source-text" data-other="" readOnly value={other} />
+        <Buttons><Button size="sm" variant="secondary" className="to-draft" onClick={on.toDraft}>Back to your draft</Button></Buttons></div>)}
+    </div>
+    {two && (<Section title="Choose which version to keep">
+      <Text>Saving yours replaces the other version with your draft. Using the other version replaces your draft with it.</Text>
+      <Buttons><Button variant="secondary" disabled={saving} onClick={on.overwrite}>Save mine over it</Button>
+        <Button variant="secondary" disabled={saving} onClick={on.take}>Use the other version</Button></Buttons></Section>)}
+  </>;
 }
 
 /** @param {import('../lib/types.js').SourceView & {text:string}} body @param {import('./navigation.js').Scope} scope */
 function mountEditor(body, { isCurrent, address, signal, dispose }) {
   const { id } = body;
   const at = address.params.get('at');
-  const box = /** @type {HTMLTextAreaElement} */ ($('[data-text]'));
-  const otherBox = /** @type {HTMLTextAreaElement} */ ($('[data-other]'));
-  const take = /** @type {HTMLButtonElement} */ ($('[data-take]'));
-  const status = $('[data-status]');
-  const saveBtn = /** @type {HTMLButtonElement} */ ($('[data-save]'));
-  const conflict = $('[data-conflict]');
-  const editor = $('.editor');
-  const widthBtn = $('[data-width]');
-  /** Show or hide everything that only exists while there are two versions. @param {boolean} on */
-  const compare = (on) => {
-    for (const part of editor.querySelectorAll('[data-compare]')) part.toggleAttribute('hidden', !on);
-    editor.classList.toggle('has-conflict', on);
-    widthBtn.toggleAttribute('hidden', on);
+  const host = $('[data-editor]');
+  /** @type {Look} */
+  const look = { status: 'No changes', canSave: false, saving: false, warnings: [], problem: null, other: null, on: {
+    save: () => save(), toOther: () => {
+      const otherBox = $('[data-other]', host);
+      otherBox.focus({ preventScroll: true });
+      otherBox.scrollIntoView({ block: 'center' });
+    }, toDraft: () => {
+      box.focus({ preventScroll: true });
+      box.scrollIntoView({ block: 'nearest' });
+    }, overwrite: () => { if (other) save(other.rev); }, take: () => take(),
+    width: () => { wide = !wide; draw(); },
+    input: () => {
+      look.warnings = [];
+      paint();
+    },
+  } };
+  /** Entis draws the box again after each key, so it's always told what's in it. @param {string} text */
+  const show = (text) => {
+    document.body.classList.toggle('wide-page', wide || look.other !== null);
+    render(<Editor body={{ ...body, text }} look={{ ...look }} />, host);
   };
+  dispose(() => {
+    document.body.classList.remove('wide-page');
+    render(null, host);
+  });
+  show(body.text);
+  const box = /** @type {HTMLTextAreaElement} */ ($('[data-text]', host));
+  const draw = () => show(box.value);
 
   let saved = body.text; // what the file says, as far as we know
   let rev = body.rev;
@@ -135,49 +156,34 @@ function mountEditor(body, { isCurrent, address, signal, dispose }) {
   let checkNumber = 0;
   let stale = false; // something changed while a save was running
 
-  box.value = saved;
   const dirty = () => box.value !== saved;
 
   /** @param {string} [message] */
   const paint = (message) => {
-    saveBtn.disabled = saving || gone || other !== null || !dirty();
-    status.textContent = message ?? (saving ? 'Saving…' : dirty() ? 'Unsaved changes' : 'No changes');
-    status.classList.toggle('is-unsaved', status.textContent === 'Not saved');
-  };
-
-  /** @param {string[]} [list] */
-  const showWarnings = (list = []) => {
-    $('[data-warnings]').innerHTML = list.map((w) => `<p class="warning">${esc(w)}</p>`).join('');
+    look.canSave = !(saving || gone || other !== null || !dirty());
+    look.saving = saving;
+    look.status = message ?? (saving ? 'Saving…' : dirty() ? 'Unsaved changes' : 'No changes');
+    look.other = other?.text ?? null;
+    draw();
   };
 
   const clearConflict = () => {
     other = null;
-    conflict.hidden = true;
-    compare(false);
+    look.problem = null;
   };
 
   /** @param {Revision} found */
   const showConflict = (found) => {
     other = found;
     gone = false;
-    $('[data-conflict-title]').textContent = 'This note changed somewhere else';
-    $('[data-conflict-text]').textContent = 'Another device or app saved a different version while you were editing. Nothing has been overwritten. Compare the two, copy across anything you need, then choose which to keep.';
-    // Setting the same text again would jump a reader back to the top.
-    if (otherBox.value !== found.text) otherBox.value = found.text;
-    $('[data-to-other]').hidden = false;
-    conflict.hidden = false;
-    compare(true);
+    look.problem = { title: 'This note changed somewhere else', text: 'Another device or app saved a different version while you were editing. Nothing has been overwritten. Compare the two, copy across anything you need, then choose which to keep.' };
     paint('Not saved');
   };
 
   const showGone = () => {
     gone = true;
     other = null;
-    $('[data-conflict-title]').textContent = 'This note was moved or deleted';
-    $('[data-conflict-text]').textContent = 'The file is no longer where it was, so saving is turned off. Your text is still below; copy anything you want to keep.';
-    $('[data-to-other]').hidden = true;
-    conflict.hidden = false;
-    compare(false);
+    look.problem = { title: 'This note was moved or deleted', text: 'The file is no longer where it was, so saving is turned off. Your text is still below; copy anything you want to keep.' };
     paint('Not saved');
   };
 
@@ -198,7 +204,7 @@ function mountEditor(body, { isCurrent, address, signal, dispose }) {
     if (check.body.text === null) return;
     if (check.body.rev === rev) {
       // Usually word of our own save, so "Saved" stays on screen.
-      if (!conflict.hidden) {
+      if (look.problem) {
         clearConflict();
         paint();
       }
@@ -229,7 +235,6 @@ function mountEditor(body, { isCurrent, address, signal, dispose }) {
     const text = box.value;
     checkNumber++;
     saving = true;
-    take.disabled = true;
     stale = false;
     paint();
     /** @type {import('../lib/types.js').SourceUpdate} */
@@ -244,12 +249,11 @@ function mountEditor(body, { isCurrent, address, signal, dispose }) {
         rev = reply.rev;
         clearConflict();
         forgetNotes();
-        showWarnings(reply.warnings);
+        look.warnings = reply.warnings ?? [];
       },
     });
     saving = false;
     if (current?.box !== box) return;
-    take.disabled = false;
     if (!result.reached) {
       paint(result.error);
       return;
@@ -266,28 +270,7 @@ function mountEditor(body, { isCurrent, address, signal, dispose }) {
     }
   };
 
-  box.addEventListener('input', () => {
-    showWarnings();
-    paint();
-  });
-  saveBtn.addEventListener('click', () => save());
-  widthBtn.addEventListener('click', () => {
-    wide = !wide;
-    editor.classList.toggle('is-wide', wide);
-    widthBtn.setAttribute('aria-pressed', String(wide));
-  });
-  $('[data-to-other]').addEventListener('click', () => {
-    otherBox.focus({ preventScroll: true });
-    $('[data-other-box]').scrollIntoView();
-  });
-  $('[data-to-draft]').addEventListener('click', () => {
-    box.focus({ preventScroll: true });
-    box.scrollIntoView({ block: 'nearest' });
-  });
-  $('[data-overwrite]').addEventListener('click', () => {
-    if (other) save(other.rev);
-  });
-  take.addEventListener('click', () => {
+  const take = () => {
     if (!other) return;
     saved = other.text;
     rev = other.rev;
@@ -295,14 +278,14 @@ function mountEditor(body, { isCurrent, address, signal, dispose }) {
     clearConflict();
     paint();
     box.focus();
-  });
+  };
 
   /** @param {KeyboardEvent} e */
   const onKey = (e) => {
     if (document.querySelector('dialog[open]')) return;
     if (!e.isComposing && !e.defaultPrevented && (e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') {
       e.preventDefault();
-      if (!saveBtn.disabled) save();
+      if (look.canSave) save();
     }
   };
   document.addEventListener('keydown', onKey, { signal });

@@ -3,11 +3,12 @@
 import { h } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { offerAbility } from './abilities.js';
-import { FOLLOWS_WORDS } from './ability-parts.js';
-import { PageHead, preactView } from './components.js';
+import { FOLLOWS_WORDS, PercentField } from './ability-parts.js';
+import { Alert, Button, Empty, Fieldset, Icon, LinkButton, plus, RadioGroup, Select, Text, Textarea, TextField } from './entis/index.js';
+import { Buttons, Mark, PageHead, preactView, Section, Toggles } from './components.js';
 import { index, notesById, save, undoChange, world } from './data.js';
 import { DraftBook } from './drafts.js';
-import { EntryFeedback, useEntryForm } from './entry-form.js';
+import { EntryFeedback, useEntryForm, valueOf } from './entry-form.js';
 import { noteUrl, pluralOf, setPage, toast } from './shared.js';
 
 /** @typedef {import('../lib/types.js').NoteSummary} Summary */
@@ -132,11 +133,15 @@ function Themes({ text, colors, set }) {
   // The browser matches a suggestion against the whole box, so each one starts with what's before the last comma.
   const before = text.slice(0, text.lastIndexOf(',') + 1);
   const left = [...new Set([...near, ...themes()])].filter((t) => !themesIn(before).includes(t));
-  return (<div><label class="new-field">Themes <small>Optional. For more than one, put commas between them. It’s listed under each.</small>
-      <input type="text" list="themes" value={text} placeholder="Light, sound" onInput={(/** @type {Event} */ e) => set(/** @type {HTMLInputElement} */ (e.currentTarget).value)} />
-      <datalist id="themes">{left.map((t) => <option key={t} value={before ? `${before} ${t}` : t}></option>)}</datalist></label>
-    {near.length > 0 && (<div class="theme-picks" role="group" aria-label="Themes you already have">{near.map((t) => (<button key={t} type="button" aria-pressed={picked.includes(t)}
-      onClick={() => set((picked.includes(t) ? picked.filter((p) => p !== t) : [...picked, t]).join(', '))}>{t}</button>))}</div>)}</div>);
+  return <>
+    <TextField label="Themes" hint="Optional. For more than one, put commas between them. It’s listed under each." {...{ list: 'themes' }} value={text} placeholder="Light, sound"
+      onChange={(/** @type {Event} */ e) => set(valueOf(e))} />
+    <datalist id="themes">{left.map((t) => <option key={t} value={before ? `${before} ${t}` : t}></option>)}</datalist>
+    {near.length > 0 && <Toggles label="Themes you already have" multiple variant="separate" value={picked} marks={[]} options={near.map((t) => ({ value: t, label: t }))}
+      onValueChange={(next) => {
+        const added = next.find((t) => !picked.includes(t)), gone = picked.find((t) => near.includes(t) && !next.includes(t));
+        set((gone ? picked.filter((p) => p !== gone) : added ? [...picked, added] : picked).join(', '));
+      }} />}</>;
 }
 
 /** What the form comes to: the kind, its folder and the rest, worked out from its fields. @param {Fields} fields */
@@ -248,17 +253,12 @@ function NewNote({ scope, params }) {
   const listed = [...new Set([usual, ...(draft.folder && draft.folder !== NEW_FOLDER ? [draft.folder] : []), ...existing])].filter(Boolean);
   const isNew = (/** @type {string} */ f) => !!f && !existing.some((e) => same(e, f));
 
-  /** @param {Event} e */
-  const valueOf = (e) => /** @type {HTMLInputElement} */ (e.currentTarget).value;
   /** @param {string} kind */
   const pickKind = (kind) => {
     // Only choosing a kind isn't work to warn about losing.
     if (session.guarded || !session.discard()) return set({ kind });
     setSession(forms.create(KEY, null, { ...session.value, kind }));
   };
-  /** @param {string} color */
-  const toggle = (color) => set({ colors: draft.colors.includes(color) ? draft.colors.filter((c) => c !== color) : [...draft.colors, color] });
-
   /** @param {Event} e */
   const create = (e) => {
     e.preventDefault();
@@ -292,91 +292,79 @@ function NewNote({ scope, params }) {
   return <>
     <PageHead title={`New ${what}`} meta={forWhom && <span>For {forWhom.title}. You’ll go back to their page to add it.</span>} />
     <form class="new-note" ref={form} data-draft={session.serial} aria-label={`New ${what}`} inert={busy} aria-busy={busy}
-      aria-describedby={session.issue ? 'issue-' + session.serial : undefined} onSubmit={create}>
-      {!forWhom && (<fieldset class="new-choices"><legend>What are you adding?</legend>
-        {[...offered.map((o) => [o, o]), ['', 'Plain note'], [OTHER, 'Something else']].map(([value = '', label]) => (<label key={value}>
-          <input type="radio" name="kind" value={value} checked={draft.kind === value} onChange={() => pickKind(value)} />{label}</label>))}
-        {draft.kind === OTHER && (<label class="new-field">What kind is it? <input type="text" list="other-kinds" value={draft.custom} placeholder="Vehicle, creature, song…" onInput={(/** @type {Event} */ e) => set({ custom: valueOf(e) })} />
-          <datalist id="other-kinds">{rest.map((r) => <option key={r} value={r}></option>)}</datalist></label>)}
-      </fieldset>)}
-      <div><label class="new-field">Name <input type="text" data-name autocomplete="off" spellcheck={true} value={draft.name} onInput={(/** @type {Event} */ e) => set({ name: valueOf(e) })} /></label>
-      <p class="new-hint is-problem" role="status">{twin && <>There’s already a note called <a href={noteUrl(twin.id)} data-note={twin.id}>{twin.name}</a>. Links couldn’t tell the two apart, so pick another name.</>}</p></div>
-      {magic && wantsColors && (<fieldset class="new-choices new-colors"><legend>{isAbility ? 'Which colors does it use?' : 'Colors they plan to drink, in order'}{' '}<small>{isCharacter ? 'Optional. Up to three.' : 'Pick one, or two or three for a combination.'}</small></legend>
-        {magic.names.map((c) => {
-          const at = colors.indexOf(c);
-          const outside = plan.length > 0 && !plan.includes(c);
-          return (<button key={c} type="button" class={'color-toggle' + (outside ? ' outside-plan' : '')} style={`--c:${magic.hexes[c]}`} aria-pressed={at >= 0}
-            aria-description={outside ? `Not in ${forWhom?.title}’s plan` : undefined}
-            disabled={at < 0 && colors.length >= MOST_COLORS} onClick={() => toggle(c)}><i></i>{isCharacter && at >= 0 ? `${at + 1}. ` : ''}{c}{at >= 0 && <span class="color-check" aria-hidden="true">✓</span>}</button>);
-        })}
-        {forWhom && plan.length > 0 && <p class="new-hint">{forWhom.title} plans to drink {plan.join(', ')}. {plan.length < magic.names.length ? 'The others are faded, since they couldn’t use an ability with those.' : ''}</p>}
-      </fieldset>)}
-      {isAbility && colors.length === 2 && (<fieldset class="new-choices"><legend>How do the two work together?</legend>
-        {[['', 'Fused'], ...colors.map((c) => [c, `${c} leads, with some ${colors.find((o) => o !== c)}`])].map(([value = '', label]) => (<label key={value}>
-          <input type="radio" name="lead" value={value} checked={lead === value} onChange={() => set({ lead: value })} />{label}</label>))}
-      </fieldset>)}
+      aria-describedby={session.issue ? 'issue-' + session.serial : undefined} onSubmit={create}><Section title={`New ${what}`} hideTitle>
+      {!forWhom && <RadioGroup label="What are you adding?" name="kind" orientation="horizontal" variant="chip" value={draft.kind} onValueChange={pickKind}
+        options={[...offered.map((o) => ({ value: o, label: o })), { value: '', label: 'Plain note' }, { value: OTHER, label: 'Something else' }]} />}
+      {!forWhom && draft.kind === OTHER && <><TextField label="What kind is it?" {...{ list: 'other-kinds' }} value={draft.custom} placeholder="Vehicle, creature, song…" onChange={(/** @type {Event} */ e) => set({ custom: valueOf(e) })} />
+        <datalist id="other-kinds">{rest.map((r) => <option key={r} value={r}></option>)}</datalist></>}
+      <TextField label="Name" data-name="" autoComplete="off" spellcheck value={draft.name} onChange={(/** @type {Event} */ e) => set({ name: valueOf(e) })}
+        error={twin && <>There’s already a note called <a class="gu-link" href={noteUrl(twin.id)} data-note={twin.id}>{twin.name}</a>. Links couldn’t tell the two apart, so pick another name.</>} />
+      {magic && wantsColors && (<Fieldset legend={isAbility ? 'Which colors does it use?' : 'Colors they plan to drink, in order'} hint={isCharacter ? 'Optional. Up to three.' : 'Pick one, or two or three for a combination.'}>
+        <Toggles className="plan" label={isAbility ? 'Colors it uses' : 'Planned colors'} multiple value={colors} onValueChange={(next) => set({ colors: [...draft.colors.filter((c) => next.includes(c)), ...next.filter((c) => !draft.colors.includes(c))] })}
+          options={magic.names.map((c) => ({ value: c, label: isCharacter && colors.includes(c) ? `${colors.indexOf(c) + 1}. ${c}` : c, icon: <Mark names={[c]} decorative />, disabled: !colors.includes(c) && colors.length >= MOST_COLORS }))}
+          marks={magic.names.map((c) => ({ style: '--c:' + magic.hexes[c], ...(plan.length > 0 && !plan.includes(c) ? { 'data-outside-plan': '', 'aria-description': `Not in ${forWhom?.title}’s plan` } : {}) }))} />
+        {forWhom && plan.length > 0 && <Text kind="note">{forWhom.title} plans to drink {plan.join(', ')}. {plan.length < magic.names.length ? 'The others are faded, since they couldn’t use an ability with those.' : ''}</Text>}
+      </Fieldset>)}
+      {isAbility && colors.length === 2 && <RadioGroup label="How do the two work together?" name="lead" value={lead} onValueChange={(next) => set({ lead: next })}
+        options={[{ value: '', label: 'Fused' }, ...colors.map((c) => ({ value: c, label: `${c} leads, with some ${colors.find((o) => o !== c)}` }))]} />}
       {hasTheme && h(Themes, { text: draft.props[THEME] ?? '', colors, set: (/** @type {string} */ text) => set({ props: { ...draft.props, [THEME]: text } }) })}
-      <label class="new-field">{isAbility ? 'What does it do?' : isCharacter ? 'Who are they?' : 'What do you want to say about it?'} <small>Optional</small>
-        <textarea rows={6} value={draft.text} onInput={(/** @type {Event} */ e) => set({ text: valueOf(e) })}></textarea></label>
+      <Textarea label={isAbility ? 'What does it do?' : isCharacter ? 'Who are they?' : 'What do you want to say about it?'} hint="Optional" rows={6} value={draft.text} onChange={(/** @type {Event} */ e) => set({ text: valueOf(e) })} />
       {isAbility && wantsColors && <>
-        <fieldset class="new-part"><legend>Effects <small>Optional. What people notice when it’s used: how it looks, sounds or smells.</small></legend>
-          {draft.effects.map((row, i) => (<div class="new-part-row" key={i}>
-            <input type="text" class="new-part-kind" aria-label={`Kind of effect ${i + 1}`} list="effect-kinds" value={row.kind} placeholder="Kind"
-              onInput={(/** @type {Event} */ e) => set({ effects: draft.effects.map((r, j) => j === i ? { ...r, kind: valueOf(e) } : r) })} />
-            <input type="text" aria-label={`${row.kind || 'Effect'}: what it’s like`} value={row.text} placeholder={i === 0 ? 'The candles flicker first' : i === 1 ? 'A low hum' : ''}
-              onInput={(/** @type {Event} */ e) => set({ effects: draft.effects.map((r, j) => j === i ? { ...r, text: valueOf(e) } : r) })} />
+        <Fieldset legend="Effects" hint="Optional. What people notice when it’s used: how it looks, sounds or smells."
+          actions={<Button size="sm" variant="secondary" icon={<Icon of={plus} />} onClick={() => set({ effects: [...draft.effects, { kind: '', text: '' }] })}>Another kind</Button>}>
+          {draft.effects.map((row, i) => (<div class="entry-row" key={i}>
+            <TextField className="short" label={`Kind of effect ${i + 1}`} hideLabel {...{ list: 'effect-kinds' }} value={row.kind} placeholder="Kind"
+              onChange={(/** @type {Event} */ e) => set({ effects: draft.effects.map((r, j) => j === i ? { ...r, kind: valueOf(e) } : r) })} />
+            <TextField label={`${row.kind || 'Effect'}: what it’s like`} hideLabel value={row.text} placeholder={i === 0 ? 'The candles flicker first' : i === 1 ? 'A low hum' : ''}
+              onChange={(/** @type {Event} */ e) => set({ effects: draft.effects.map((r, j) => j === i ? { ...r, text: valueOf(e) } : r) })} />
           </div>))}
           <datalist id="effect-kinds">{KINDS.map((k) => <option key={k} value={k}></option>)}</datalist>
-          <button type="button" class="bullet-add" onClick={() => set({ effects: [...draft.effects, { kind: '', text: '' }] })}>+ Another kind</button>
-        </fieldset>
-        <fieldset class="new-part"><legend>Growth <small>Optional. What it can do as they get stronger. Fill in the stages you know.</small></legend>
-          <p class="new-hint">{FOLLOWS_WORDS}</p>
+        </Fieldset>
+        <Fieldset legend="Growth" hint={`Optional. What it can do as they get stronger. Fill in the stages you know. ${FOLLOWS_WORDS}`}
+          actions={<Button size="sm" variant="secondary" icon={<Icon of={plus} />} onClick={() => set({ growth: [...draft.growth, { stage: 'around', percent: '', color: '', text: '' }] })}>Another stage</Button>}>
           {draft.growth.map((row, i) => {
             /** @param {Partial<GrowthRow>} change */
             const change = (change) => set({ growth: draft.growth.map((r, j) => j === i ? { ...r, ...change } : r) });
-            return (<div class="new-part-row" key={i}>
-              <select aria-label={`Stage ${i + 1}`} value={row.stage} onChange={(/** @type {Event} */ e) => change({ stage: /** @type {GrowthRow['stage']} */ (valueOf(e)) })}>
-                {STAGES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
-              {row.stage === 'around' && (<label class="new-part-percent"><input type="number" min="1" max="99" step="1" inputmode="numeric" aria-label={`Stage ${i + 1} level`} value={row.percent}
-                onInput={(/** @type {Event} */ e) => change({ percent: valueOf(e) })} />%</label>)}
-              {colors.length > 0 && (<select aria-label={`Stage ${i + 1} follows`} value={row.color} onChange={(/** @type {Event} */ e) => change({ color: valueOf(e) })}>
-                <option value="">Their skill with it</option>{colors.map((c) => <option key={c} value={c}>Their {c} level</option>)}</select>)}
-              <input type="text" aria-label={`${stageLabel(row)}: what it can do`} value={row.text} placeholder={row.stage === 'first' ? 'One candle, close enough to touch' : ''}
-                onInput={(/** @type {Event} */ e) => change({ text: valueOf(e) })} />
+            return (<div class="entry-row" key={i}>
+              <Select label={`Stage ${i + 1}`} hideLabel value={row.stage} onChange={(/** @type {Event} */ e) => change({ stage: /** @type {GrowthRow['stage']} */ (valueOf(e)) })}
+                options={STAGES.map(([value, label]) => ({ value, label }))} />
+              {row.stage === 'around' && <PercentField label={`Stage ${i + 1} level`} min="1" value={row.percent} set={(percent) => change({ percent })} />}
+              {colors.length > 0 && <Select label={`Stage ${i + 1} follows`} hideLabel value={row.color} onChange={(/** @type {Event} */ e) => change({ color: valueOf(e) })}
+                options={[{ value: '', label: 'Their skill with it' }, ...colors.map((c) => ({ value: c, label: `Their ${c} level` }))]} />}
+              <TextField label={`${stageLabel(row)}: what it can do`} hideLabel value={row.text} placeholder={row.stage === 'first' ? 'One candle, close enough to touch' : ''}
+                onChange={(/** @type {Event} */ e) => change({ text: valueOf(e) })} />
             </div>);
           })}
-          <button type="button" class="bullet-add" onClick={() => set({ growth: [...draft.growth, { stage: 'around', percent: '', color: '', text: '' }] })}>+ Another stage</button>
-        </fieldset>
-        <label class="new-field">Limitations <small>Optional. What it can’t do, or what it costs. One per line.</small>
-          <textarea rows={3} value={draft.limits} onInput={(/** @type {Event} */ e) => set({ limits: valueOf(e) })}></textarea></label>
+        </Fieldset>
+        <Textarea label="Limitations" hint="Optional. What it can’t do, or what it costs. One per line." rows={3} value={draft.limits} onChange={(/** @type {Event} */ e) => set({ limits: valueOf(e) })} />
       </>}
-      {details.length > 0 && (<fieldset class="new-details"><legend>Details <small>Optional</small></legend>
-        {details.map(({ key, list }) => (<label key={key} class="new-field">{key} <input type="text" value={draft.props[key] ?? ''} placeholder={list ? 'Separate with commas' : ''}
-          onInput={(/** @type {Event} */ e) => set({ props: { ...draft.props, [key]: valueOf(e) } })} /></label>))}
-      </fieldset>)}
-      {moving && (<div class="new-folder">
-        <label class="new-field">Folder <select ref={folderField} value={draft.folder ?? usual} onChange={(/** @type {Event} */ e) => set({ folder: valueOf(e) })}>
-          <option value="">Top of the vault</option>
-          {listed.map((f) => <option key={f} value={f}>{f}{isNew(f) ? ' (new folder)' : ''}</option>)}
-          <option value={NEW_FOLDER}>New folder…</option>
-        </select></label>
-        {draft.folder === NEW_FOLDER && <label class="new-field">Its name <input type="text" value={draft.newFolder} onInput={(/** @type {Event} */ e) => set({ newFolder: valueOf(e) })} /></label>}
+      {details.length > 0 && (<Fieldset legend="Details" hint="Optional" layout="pair">
+        {details.map(({ key, list }) => (<TextField key={key} label={key} value={draft.props[key] ?? ''} placeholder={list ? 'Separate with commas' : ''}
+          onChange={(/** @type {Event} */ e) => set({ props: { ...draft.props, [key]: valueOf(e) } })} />))}
+      </Fieldset>)}
+      {moving && (<div class="entry-row">
+        <Select ref={folderField} label="Folder" value={draft.folder ?? usual} onChange={(/** @type {Event} */ e) => set({ folder: valueOf(e) })}
+          options={[{ value: '', label: 'Top of the vault' }, ...listed.map((f) => ({ value: f, label: f + (isNew(f) ? ' (new folder)' : '') })), { value: NEW_FOLDER, label: 'New folder…' }]} />
+        {draft.folder === NEW_FOLDER && <TextField label="Its name" value={draft.newFolder} onChange={(/** @type {Event} */ e) => set({ newFolder: valueOf(e) })} />}
       </div>)}
       {h(EntryFeedback, { session, title: 'Not saved. That would start them out breaking the ladder.' })}
-      {problem && <p class="new-hint is-problem" role="status">{problem}</p>}
-      <p class="new-hint">{picked && name && !twin ? <>Makes <code>{folder ? `${folder}/` : ''}{name}.md</code>{isNew(folder) ? ' in a new folder' : ''}</>
-        : !picked ? 'Pick what you’re adding to start.' : 'Give it a name and it’s ready. You can fill in the rest later.'}{picked && !moving && <> <button type="button" class="link-button" onClick={() => setMoving(true)}>Change folder</button></>}</p>
-      <div class="new-actions">
-        <button type="submit" class="button-solid" disabled={!ready || busy}>{session.pending ? 'Creating…' : `Create ${what}`}</button>
-        <a class="button-link" href={back}>Cancel</a>
-      </div>
-    </form>
+      {problem && <Alert tone="warning" role="status">{problem}</Alert>}
+      <Text kind="note">{picked && name && !twin ? <>Makes <code>{folder ? `${folder}/` : ''}{name}.md</code>{isNew(folder) ? ' in a new folder' : ''}</>
+        : !picked ? 'Pick what you’re adding to start.' : 'Give it a name and it’s ready. You can fill in the rest later.'}</Text>
+      <Buttons>
+        <Button type="submit" variant="primary" disabled={!ready || busy}>{session.pending ? 'Creating…' : `Create ${what}`}</Button>
+        {picked && !moving && <Button variant="secondary" onClick={() => setMoving(true)}>Change folder</Button>}
+        <LinkButton variant="ghost" href={back}>Cancel</LinkButton>
+      </Buttons>
+    </Section></form>
   </>;
 }
 
 /** @param {Scope} scope @returns {import('./navigation.js').View} */
 export function viewNew(scope) {
   setPage('New note', [{ label: 'New note' }]);
-  if (!index.canEdit) return { html: '<p class="message">New notes can only be made on the computer running the wiki. <a href="/">Back to the overview</a>.</p>' };
-  return preactView('wide narrow', h(NewNote, { scope, params: scope.address.params }));
+  if (!index.canEdit) {
+    return preactView('', <Empty kind="files" title="New notes can only be made on the computer running the wiki." action={<LinkButton size="sm" variant="secondary" href="/">Back to the overview</LinkButton>} />);
+  }
+  return preactView('', h(NewNote, { scope, params: scope.address.params }));
 }

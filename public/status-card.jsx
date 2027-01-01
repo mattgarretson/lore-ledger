@@ -1,7 +1,8 @@
 // A character's latest standing: where they are on the ladder, under their own words. It only
 // reads. The one exception is edit mode, when the planned color buttons sit here too.
 import { useEffect, useState } from 'preact/hooks';
-import { ColorButtons, ColorChip, StoryDay } from './components.js';
+import { Badge, Collapsible, DescriptionList, Progress, Text } from './entis/index.js';
+import { ColorButtons, ColorChip, Mark, Rows, Section, StoryDay } from './components.js';
 import { ColorBars, StatusNote, biggestShot, stepName } from './advancement.js';
 import { useEditing } from './edit-mode.js';
 
@@ -23,19 +24,6 @@ function usePhone() {
   return phone;
 }
 
-/** Ten segments: steps finished, the one they're on, and the rest. @param {{ magic: Magic, person: Person, label: string }} props */
-function LadderBar({ magic, person, label }) {
-  const { now } = person;
-  return (
-    <div class="card-ladder" role="img" aria-label={label}>
-      {magic.ladder.steps.map((name, i) => {
-        const state = now.complete || i < now.step - 1 ? 'is-done' : i === now.step - 1 ? 'is-current' : '';
-        return <span key={i} class={state} title={`${i + 1}. ${name}`}></span>;
-      })}
-    </div>
-  );
-}
-
 /** Each pair they hold and how far along it is. @param {{ magic: Magic, person: Person, calendar: Calendar }} props */
 function Pairs({ magic, person, calendar }) {
   const { now } = person;
@@ -43,41 +31,30 @@ function Pairs({ magic, person, calendar }) {
   const capillaries = (/** @type {string | null} */ key) => magic.ladder.capillaryLevels.find((l) => l.key === key)?.label.toLowerCase();
   /** The day their dual system for a pair was built, if a milestone says. @param {string[]} colors */
   const fusedOn = (colors) => person.milestones.find((m) => m.kind === 'dual' && m.colors.every((c) => colors.includes(c)));
-  return (
-    <div class="card-col">
-      <h3 class="power-label">{now.pairs.length === 1 ? 'Pair' : 'Pairs'}</h3>
-      <ul class="card-list">
-        {now.pairs.map((p) => {
-          const pair = magic.pairs.find((x) => x.key === p.key);
-          const dual = p.stage === 'fused' ? fusedOn(p.colors) : undefined;
-          return (
-            <li key={p.key}>
-              {pair ? <a class="card-name" href={`/combo/${p.key}`} data-combo={p.key}>{pair.name}</a> : <span class="card-name">{p.colors.join(' + ')}</span>}
-              <span class="holder-note">
-                {p.stage === 'fused'
-                  ? <>fused{dual && <>, dual system <StoryDay day={dual.day} approx={dual.approx} calendar={calendar} compact /></>}</>
-                  : <>seasoning, led by <ColorChip magic={magic} name={p.lead} />{p.capillaries ? `, capillaries ${capillaries(p.capillaries)}` : ''}</>}
-                {p.atCeiling ? <>, <strong class="ceiling">at their ceiling</strong></> : ''}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
+  return (<div><h3 class="small-head">{now.pairs.length === 1 ? 'Pair' : 'Pairs'}</h3>
+    <Rows label="Pairs" rows={now.pairs.map((p) => {
+      const pair = magic.pairs.find((x) => x.key === p.key);
+      const dual = p.stage === 'fused' ? fusedOn(p.colors) : undefined;
+      return {
+        key: p.key, colors: p.colors,
+        title: pair ? <a href={`/combo/${p.key}`} data-combo={p.key}>{pair.name}</a> : p.colors.join(' + '),
+        text: <>{p.stage === 'fused'
+          ? <>fused{dual && <>, dual system <StoryDay day={dual.day} approx={dual.approx} calendar={calendar} compact /></>}</>
+          : <>seasoning, led by <ColorChip name={p.lead} />{p.capillaries ? `, capillaries ${capillaries(p.capillaries)}` : ''}</>}
+        {p.atCeiling ? <>, <strong class="ceiling">at their ceiling</strong></> : ''}</>,
+      };
+    })} /></div>);
 }
 
-/** What one more color would make. Nothing once they have three. On a phone it starts closed. @param {{ magic: Magic, powers: Powers }} props */
-function NextColors({ magic, powers }) {
+/** What one more color would make. Nothing once they have three. On a phone it starts closed. @param {{ powers: Powers }} props */
+function NextColors({ powers }) {
   const phone = usePhone();
   if (!powers.next.length) return null;
   const which = powers.colors.length === 1 ? 'second' : 'third';
-  const list = powers.next.map((n) => (<span class="card-next-item" key={n.key}>
-    <span class="hue" style={'--c:' + (magic.hexes[n.add] ?? '')} title={`With ${n.add}`}><span class="visually-hidden">With {n.add}: </span></span>
-    <a href={`/combo/${n.key}`} data-combo={n.key}>{n.name}</a></span>));
-  return phone
-    ? <details class="card-next"><summary>What a {which} color would make</summary><p>{list}</p></details>
-    : <div class="card-next standing-fact"><span class="power-label">A {which} color would make</span>{' '}<p>{list}</p></div>;
+  const list = <p class="next-colors">{powers.next.map((n) => (<span key={n.key}><Mark names={[n.add]} /> <a class="gu-link" href={`/combo/${n.key}`} data-combo={n.key}>{n.name}</a></span>))}</p>;
+  return (<div class="card-next">{phone
+    ? <Collapsible summary={`What a ${which} color would make`}>{list}</Collapsible>
+    : <DescriptionList items={[{ term: `A ${which} color would make`, value: list }]} />}</div>);
 }
 
 /**
@@ -89,12 +66,8 @@ export function StatusCard({ id, world, powers, calendar, canEdit }) {
   const person = magic?.people.find((p) => p.id === id);
   const editMode = useEditing(id);
   if (!magic) return null;
-  const heading = <h2 id="latest_standing" tabindex={-1}>Latest standing</h2>;
   if (!person || !powers) {
-    return (<section class="status-card" aria-labelledby="latest_standing">
-      <div class="standing-head">{heading}</div>
-      <p class="none">Their standing couldn’t be worked out from this note.</p>
-    </section>);
+    return <Section id="latest_standing" title="Latest standing"><Text kind="note">Their standing couldn’t be worked out from this note.</Text></Section>;
   }
   const { now } = person;
   const total = magic.ladder.steps.length;
@@ -103,35 +76,27 @@ export function StatusCard({ id, world, powers, calendar, canEdit }) {
   const triple = now.triple?.stage === 'fused' ? magic.triples.find(t => t.key === now.triple?.key) : undefined;
   const shot = biggestShot(powers.tier, now, magic.scale);
   return (
-    <section class="status-card" aria-labelledby="latest_standing">
-      <div class="standing-head">{heading}<span class="standing-step">{step}</span></div>
-      <LadderBar magic={magic} person={person} label={step} />
-      <p class="standing-name">{stepName(magic, now)}</p>
+    <Section id="latest_standing" title="Latest standing" actions={<Badge>{step}</Badge>}>
+      <Progress label={stepName(magic, now)} variant="segments" value={now.complete ? total : now.step} max={total} valueText={step} showValue={false} />
       <StatusNote now={now} />
       {drinker || person.colors.length
-        ? (
-          <div class="card-cols">
-            <div class="card-col">
-              <h3 class="power-label">{drinker ? 'Drinking order' : 'Planned, not drunk yet'}</h3>
-              <ColorBars magic={magic} now={now} planned={person.colors} numbered />
-            </div>
-            <Pairs magic={magic} person={person} calendar={calendar} />
-          </div>
-        )
-        : <p class="none">No colors planned yet. {editMode ? 'Pick them below, in the order they’ll drink them.' : canEdit ? 'Press Edit character to pick them, in the order they’ll drink them.' : <>They go under <code>Colors</code> in this note’s properties, in the order they’ll drink them.</>}</p>}
-      {editMode && (
-        <div class="card-plan">
-          <h3 class="power-label">Planned colors</h3>
-          <p class="card-plan-note">Changes save immediately. The numbers show the drinking order.
-            {drinker && ' A color they’ve drunk keeps its place.'}
-            {person.colors.length >= magic.mostColors && ' That’s the most colors. Remove one to add another.'}</p>
-          <div class="note-colors">{canEdit && <ColorButtons magic={magic} id={id} title={person.title} held={person.colors} />}</div>
-        </div>
-      )}
-      {triple && (<div class="standing-fact"><span class="power-label">Fused triple</span>
-        <p><a class="card-name" href={'/combo/' + triple.key} data-combo={triple.key}>{triple.name}</a></p></div>)}
-      {shot && <div class="standing-fact"><span class="power-label">Biggest shot</span>{' '}<p>{shot}</p></div>}
-      <NextColors magic={magic} powers={powers} />
-    </section>
+        ? (<div class="standing-cols">
+          <div><h3 class="small-head">{drinker ? 'Drinking order' : 'Planned, not drunk yet'}</h3>
+            <ColorBars magic={magic} now={now} planned={person.colors} />
+            {now.colors.some((c) => !c.softCap) && <Text kind="note">A color reaches its soft cap at about {magic.ladder.softCap}%.</Text>}</div>
+          <Pairs magic={magic} person={person} calendar={calendar} />
+        </div>)
+        : <Text kind="note">No colors planned yet. {editMode ? 'Pick them below, in the order they’ll drink them.' : canEdit ? 'Press Edit character to pick them, in the order they’ll drink them.' : <>They go under <code>Colors</code> in this note’s properties, in the order they’ll drink them.</>}</Text>}
+      {editMode && (<div class="card-plan"><h3 class="small-head">Planned colors</h3>
+        <Text kind="note">Changes save immediately. The numbers show the drinking order.
+          {drinker && ' A color they’ve drunk keeps its place.'}
+          {person.colors.length >= magic.mostColors && ' That’s the most colors. Remove one to add another.'}</Text>
+        {canEdit && <ColorButtons magic={magic} id={id} title={person.title} held={person.colors} />}</div>)}
+      {(triple || shot) && <DescriptionList items={[
+        ...(triple ? [{ term: <>Fused triple{' '}</>, value: <a class="gu-link" href={'/combo/' + triple.key} data-combo={triple.key}>{triple.name}</a> }] : []),
+        ...(shot ? [{ term: <>Biggest shot{' '}</>, value: shot }] : []),
+      ]} />}
+      <NextColors powers={powers} />
+    </Section>
   );
 }

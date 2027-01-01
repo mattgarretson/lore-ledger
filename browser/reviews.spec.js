@@ -54,7 +54,7 @@ test('a newer review note conflicts with a draft', async ({ page, wiki }) => {
   await notes(page).fill('My guess');
   const phone = await wiki.outside(ledger, text => text.replace('Compare the dawn list.', 'Already checked.'));
   await put(page, 'task', () => button(page, 'Mark done').click(), 409);
-  await expect(page.getByRole('alert')).toContainText('changed somewhere else');
+  await expect(notes(page)).toHaveAccessibleDescription(/changed somewhere else/);
   await expect(notes(page)).toHaveValue('My guess');
   expect(await wiki.read(ledger)).toBe(phone);
   expect(await wiki.history()).toEqual([]);
@@ -82,7 +82,7 @@ test('a conflicting verdict leaves the draft and external decision alone', async
   await verdict(page).fill('Mine');
   const phone = await wiki.outside(system, text => text.replace('stores heat.', 'stores heat. (Reviewed. Other.)'));
   await put(page, 'pair', () => button(page, 'Put on hold').click(), 409);
-  await expect(page.getByRole('alert')).toContainText('changed');
+  await expect(verdict(page)).toHaveAccessibleDescription(/changed/);
   await expect(verdict(page)).toHaveValue('Mine');
   expect(await wiki.read(system)).toBe(phone);
   expect(await wiki.history()).toEqual([]);

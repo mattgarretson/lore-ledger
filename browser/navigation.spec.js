@@ -1,4 +1,4 @@
-import { test, expect, gate, button, link, heading, mira, quay, openLive, put, startEditing } from './fixtures.js';
+import { test, expect, gate, button, link, heading, mira, quay, openLive, put, startEditing, treeNote, warning, crumbs, outlineLink, showPairs, rail, side } from './fixtures.js';
 
 /** @param {HTMLElement | SVGElement} a */
 function follow(a) {
@@ -12,8 +12,6 @@ function selection(el) {
   return [el.selectionStart, el.selectionEnd, el.selectionDirection];
 }
 
-/** @param {import('@playwright/test').Page} page @param {string} label */
-const side = (page, label) => link(page.locator('#sidebar'), label);
 /** @param {import('@playwright/test').Page} page */
 const ability = page => page.locator('[data-abilities]');
 /** @param {import('@playwright/test').Page} page */
@@ -21,7 +19,7 @@ const version = page => ability(page).getByLabel('Their own version', { exact: f
 /** @param {import('@playwright/test').Page} page */
 const editAbility = page => button(ability(page).getByRole('listitem').filter({ hasText: 'Wicklight' }), 'Edit').click();
 
-test('the desktop rail and the drawer keep a draft, selection and navigation entry', async ({ page, wiki }) => {
+test('the sidebar and the drawer keep a draft, selection and navigation entry', async ({ page, wiki }) => {
   await page.goto('/n/' + mira);
   await startEditing(page);
   await editAbility(page);
@@ -33,27 +31,31 @@ test('the desktop rail and the drawer keep a draft, selection and navigation ent
   const node = await field.elementHandle();
   const entry = () => page.evaluate(() => [location.href, history.length, history.state]);
   const before = await entry();
-  const menu = page.locator('#menu-btn');
-  const rail = page.locator('#sidebar');
-  await button(page, 'Hide navigation').click();
-  await expect(rail).toBeHidden();
-  await expect(menu).toBeFocused();
-  await page.setViewportSize({ width: 820, height: 720 });
-  await button(page, 'Show navigation').click();
-  await expect(rail).toBeVisible();
-  await expect(rail.locator('[aria-current]')).toHaveText('Mira Fen');
-  await page.setViewportSize({ width: 821, height: 720 });
-  await expect(rail).toBeHidden();
-  await expect(menu).toBeFocused();
+  const fold = button(rail(page), 'Full menu');
+  const width = async () => (await rail(page).boundingBox())?.width ?? 0;
+  const full = await width();
+  await fold.click();
+  await expect(fold).toHaveAttribute('aria-expanded', 'false');
+  await expect.poll(width).toBeLessThan(full / 2);
+  await expect(fold).toBeFocused();
+  await fold.click();
+  await expect(fold).toHaveAttribute('aria-expanded', 'true');
+  await page.setViewportSize({ width: 767, height: 720 });
+  await expect(rail(page)).toBeHidden();
+  const menu = button(page, 'Full menu');
   await menu.click();
-  await expect(rail).toBeVisible();
-  await expect(rail.locator('[aria-current]')).toBeInViewport();
+  const drawer = page.getByRole('dialog');
+  await expect(drawer.locator('[aria-current="page"]')).toHaveText('Mira Fen');
+  await expect(drawer.locator('[aria-current="page"]')).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
   await expect(field).toHaveValue('Through the fog');
-  await page.setViewportSize({ width: 1180, height: 720 });
+  await page.setViewportSize({ width: 1279, height: 720 });
+  await expect(rail(page)).toBeVisible();
   const details = page.locator('.rail .note-details');
   await expect(details.locator('summary')).toBeVisible();
   if (await details.evaluate(el => el.hasAttribute('open'))) await details.locator('summary').click();
-  await page.setViewportSize({ width: 1181, height: 720 });
+  await page.setViewportSize({ width: 1280, height: 720 });
   await expect(details.locator('.outline a').first()).toBeVisible();
   expect(await field.evaluate((el, old) => el === old, node)).toBe(true);
   expect(await field.evaluate(selection)).toEqual([2, 6, 'backward']);
@@ -71,7 +73,7 @@ test('a long outline follows deep links and keyboard jumps across duplicate head
   await expect(current).toHaveAttribute('href', '#crossing-27');
   await expect(current).toBeInViewport();
   await expect(page.locator('#crossing-27')).toBeInViewport();
-  const duplicate = page.locator('[data-outline="crossing-27-2"]');
+  const duplicate = outlineLink(page, 'crossing-27-2');
   await duplicate.press('Enter');
   await expect(page.locator('#crossing-27-2')).toBeFocused();
   await expect(current).toHaveAttribute('href', '#crossing-27-2');
@@ -92,14 +94,14 @@ test('note details survive live refresh and resize without remounting a bullet d
   await expect(page.locator('.prose')).toContainText('final stop');
   await expect(details).toHaveJSProperty('open', true);
   await expect(link(details, 'Nilo Quill').first()).toBeFocused();
-  await button(page, '+ Add a bullet').click();
+  await button(page, 'Add a bullet').click();
   const draft = page.getByLabel('Bullet text');
   await draft.fill('Watch the tide');
   const node = await draft.elementHandle();
-  await page.setViewportSize({ width: 1181, height: 800 });
+  await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.locator('.source-page > .rail .outline a').first()).toBeVisible();
-  await page.setViewportSize({ width: 1180, height: 800 });
-  await expect(page.locator('article > .rail .outline-toggle')).toHaveJSProperty('open', false);
+  await page.setViewportSize({ width: 1279, height: 800 });
+  await expect(page.locator('article > .rail')).toBeVisible();
   await expect(details).toHaveJSProperty('open', true);
   await expect(draft).toBeFocused();
   expect(await draft.evaluate((el, prior) => el === prior, node)).toBe(true);
@@ -107,24 +109,23 @@ test('note details survive live refresh and resize without remounting a bullet d
   expect(await wiki.history()).toEqual([]);
 });
 
-test('the narrow path keeps folder destinations and drawer Escape leaves the pair open', async ({ page }) => {
+test('a phone keeps the path’s folder destinations, and Escape from search leaves the pair open', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/n/' + quay);
-  const path = button(page, 'Show path to Bell Quay');
-  await path.click();
-  await link(page.locator('#crumbs'), 'East').click();
+  await link(crumbs(page), 'East').click();
   await expect(heading(page, 'East')).toBeVisible();
   await page.goBack();
-  await expect(path).toBeVisible();
+  await expect(crumbs(page)).toContainText('Bell Quay');
   await page.setViewportSize({ width: 821, height: 720 });
-  await expect(link(page.locator('#crumbs'), 'East')).toBeVisible();
+  await expect(link(crumbs(page), 'East')).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/colors?pair=red%2Borange');
-  await expect(page.locator('#pair-panel')).toBeVisible();
-  await button(page, 'Show navigation').click();
+  const panel = page.locator('#pair-panel');
+  await expect(panel).toBeVisible();
+  await page.keyboard.press('Control+k');
+  await expect(page.getByRole('combobox', { name: 'Search the vault' })).toBeFocused();
   await page.keyboard.press('Escape');
-  await expect(button(page, 'Show navigation')).toBeFocused();
-  await expect(page.locator('#pair-panel')).toBeVisible();
+  await expect(panel).toBeVisible();
   await expect(page).toHaveURL(/pair=red%2Borange/);
 });
 
@@ -148,7 +149,7 @@ async function hold(page, pattern, fail = false) {
 
 test('refusing Back and Forward preserves both neighbors, the form and selection', async ({ page, wiki }) => {
   await page.goto('/colors');
-  await page.locator('[data-tree-note="Characters/Watch/Mira Fen"]').evaluate(follow);
+  await treeNote(page, 'Characters/Watch/Mira Fen').evaluate(follow);
   await heading(page, 'Mira Fen').waitFor();
   await side(page, 'Cast').click();
   await page.goBack();
@@ -188,7 +189,7 @@ test('a deferred burst reconciles after the last form closes, without another ev
   await editAbility(page);
   await version(page).fill('Hold this');
   const climb = page.locator('[data-advancement]');
-  await button(climb, '+ Add a milestone').click();
+  await button(climb, 'Add a milestone').click();
   for (const text of ['Phone one', 'Phone two']) {
     const read = page.waitForResponse(r => r.url().endsWith('/api/world'));
     await wiki.outside(mira, s => s.replace(/In the lamp room|Phone one/, text));
@@ -234,14 +235,14 @@ for (const fail of [false, true]) {
   test('the latest note owns all page effects after a late ' + (fail ? 'failure' : 'success'), async ({ page }) => {
     await page.goto('/cast');
     const pause = await hold(page, '**/api/note?id=*Mira*', fail);
-    await link(page.locator('.roster'), 'Mira Fen').evaluate(follow);
+    await link(page.locator('.cast-table'), 'Mira Fen').evaluate(follow);
     await pause.ready;
-    await page.locator('[data-tree-note="Coast/East/Bell Quay"]').evaluate(follow);
+    await treeNote(page, 'Coast/East/Bell Quay').evaluate(follow);
     await heading(page, 'Bell Quay').waitFor();
     await pause.release();
     await expect(page).toHaveTitle(/^Bell Quay/);
-    await expect(page.locator('#crumbs .here')).toHaveText('Bell Quay');
-    await expect(page.locator('#sidebar [aria-current]')).toHaveText('Bell Quay');
+    await expect(crumbs(page).locator('[aria-current="page"]')).toHaveText('Bell Quay');
+    await expect(rail(page).locator('[aria-current]')).toHaveText('Bell Quay');
     await expect(page).toHaveURL(/Bell%20Quay$/);
     await link(page, 'Edit source').click();
     await expect(page.getByLabel('Text of Bell Quay')).toBeVisible();
@@ -256,7 +257,7 @@ test('hash traversal keeps draft identity, while full traversal restores scroll 
   const identity = await ability(page).locator('form').getAttribute('data-draft');
   if (!identity) throw Error('Missing draft identity');
   await page.evaluate(() => scrollTo(0, 140));
-  await page.locator('a[data-outline="advancement"]').evaluate(follow);
+  await outlineLink(page, 'advancement').evaluate(follow);
   await expect(page).toHaveURL(/#advancement$/);
   await page.goBack();
   await expect(page).toHaveURL(/Mira%20Fen$/);
@@ -287,7 +288,7 @@ test.describe('unusual names', () => {
     await openLive(page, "/n/a/Ma%C3%AB's%20%231%20+%2050%25?mode=read#arrival");
     await expect(page.locator('.prose')).toContainText('Right place');
     await expect(page).toHaveURL(/\/n\/A\/.*%2B.*%25\?mode=read#arrival$/);
-    await page.locator('[data-tree-note^="B/"]').evaluate(follow);
+    await rail(page).locator('a[href^="/n/B/"]').evaluate(follow);
     await expect(page.locator('.prose')).toContainText('Other folder');
     await openLive(page, '/n/Vanished');
     await expect(page.locator('main')).toContainText('Not written yet');
@@ -302,7 +303,7 @@ test('a confirmed addition cannot reopen a form on a different visit to the same
   await openLive(page, '/n/' + quay);
   const before = await wiki.read(quay);
   const pause = await hold(page, '**/api/index');
-  await button(page, '+ Add a bullet').click();
+  await button(page, 'Add a bullet').click();
   const box = page.locator('textarea[data-inline-edit]');
   await box.fill('Only once');
   await put(page, 'note-bullet', () => box.press('Enter'));
@@ -339,12 +340,12 @@ test('save and its event share a refresh, while a later external snapshot still 
 
 test('after a failed note read, retry only reads and the committed addition stays retired', async ({ page, wiki }) => {
   await openLive(page, '/n/' + quay);
-  await button(page, '+ Add a bullet').click();
+  await button(page, 'Add a bullet').click();
   const box = page.locator('textarea[data-inline-edit]');
   await box.fill('Safe cargo');
   await page.route('**/api/note?*', route => route.fulfill({ json: {} }), { times: 1 });
   await put(page, 'note-bullet', () => box.press('Enter'));
-  await expect(page.locator('#save-warning')).toContainText(/Saved.*refresh/);
+  await expect(warning(page)).toContainText(/Saved.*refresh/);
   await expect(box).toHaveCount(0);
   await button(page, 'Try again').click();
   await expect(page.locator('li[data-text="Safe cargo"]')).toHaveCount(1);
@@ -411,9 +412,9 @@ test('a delayed editor heading lookup cannot steal focus or keep a stale save sh
   await heading(page, 'Colors').waitFor();
   await page.keyboard.press('Control+k');
   await pause.release();
-  await expect(page.getByRole('combobox')).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'Search the vault' })).toBeFocused();
   await page.keyboard.press('Escape');
-  await page.locator('[data-tree-note="Coast/East/Bell Quay"]').evaluate(follow);
+  await treeNote(page, 'Coast/East/Bell Quay').evaluate(follow);
   await link(page, 'Edit source').click();
   const box = page.getByLabel('Text of Bell Quay');
   await box.fill('New watch');
@@ -434,7 +435,7 @@ test('search keeps source selection and draft through composition, retry and ref
   await expect(box).toHaveValue('Low tide/');
   await box.selectText();
   await box.press('Control+k');
-  const search = page.getByRole('combobox');
+  const search = page.getByRole('combobox', { name: 'Search the vault' });
   await expect(search).toBeFocused();
   await page.route('**/api/search?*', route => route.fulfill({ json: { results: [null] } }), { times: 1 });
   await search.fill('Mira Fen');
@@ -454,26 +455,24 @@ test('search keeps source selection and draft through composition, retry and ref
   expect(await wiki.history()).toEqual([]);
 });
 
-test('search closes before the drawer and returns to the path button after a popover', async ({ page }) => {
+test('search opens over the phone’s menu, and each one hands the keyboard back', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/n/' + quay);
-  const path = button(page, 'Show path to Bell Quay');
-  await path.click();
-  await link(page.locator('#crumbs'), 'East').focus();
+  const folder = link(crumbs(page), 'East');
+  await folder.focus();
   await page.keyboard.press('/');
-  const search = page.getByRole('combobox');
+  const search = page.getByRole('combobox', { name: 'Search the vault' });
   await expect(search).toBeFocused();
-  await expect(page.locator('#ancestors')).toBeHidden();
   await search.press('Escape');
-  await expect(path).toBeFocused();
-  await button(page, 'Show navigation').click();
-  const first = page.locator('#sidebar a').first();
+  await expect(folder).toBeFocused();
+  await button(page, 'Full menu').click();
+  const first = page.getByRole('dialog').getByRole('link').first();
   await first.press('Control+k');
   await expect(search).toBeFocused();
   await search.press('Escape');
   await expect(first).toBeFocused();
   await first.press('Escape');
-  await expect(button(page, 'Show navigation')).toBeFocused();
+  await expect(button(page, 'Full menu')).toBeFocused();
 });
 
 test('a delayed section preview cannot replace the next link or reopen over search', async ({ page }) => {
@@ -486,7 +485,7 @@ test('a delayed section preview cannot replace the next link or reopen over sear
   await pending.ready;
   await link(main, 'Quiet Guild').first().hover();
   await pending.release();
-  await expect(card.locator('.preview-title')).toHaveText('Quiet Guild');
+  await expect(card.locator('.gu-card__title')).toHaveText('Quiet Guild');
   await pier.hover();
   await expect(card).toContainText('Low tide');
   await expect(card).toContainText('The drowned do it every night.');
@@ -499,14 +498,14 @@ test('a delayed section preview cannot replace the next link or reopen over sear
   await slow.ready;
   await page.keyboard.press('/');
   await slow.release();
-  await expect(page.getByRole('combobox')).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'Search the vault' })).toBeFocused();
   await expect(page.locator('#preview')).toBeHidden();
 });
 
 test('palette holds back a dependent embed refresh and a slow older search cannot replace results', async ({ page, wiki }) => {
   await openLive(page, '/n/Salt%20Choir');
   await expect(page.locator('.prose')).toContainText('green glass');
-  const search = page.getByRole('combobox');
+  const search = page.getByRole('combobox', { name: 'Search the vault' });
   await page.keyboard.press('Control+k');
   const pause = await hold(page, '**/api/search?q=lantern');
   await search.fill('lantern');
@@ -527,6 +526,7 @@ test('palette holds back a dependent embed refresh and a slow older search canno
 
 test('grid state survives a live redraw, modified click opens the full detail without navigating', async ({ page, wiki, context }) => {
   await openLive(page, '/colors');
+  await showPairs(page, 'Grid');
   const filter = page.locator('[data-filter=Red]');
   await filter.click();
   const cell = page.locator('.matrix [data-combo="red+orange"]').first();
@@ -566,7 +566,7 @@ test('a partial mount failure after a committed write keeps the other draft reco
     };
   });
   await put(page, 'colors', () => button(page, 'Green').click());
-  await expect(page.locator('#save-warning')).toContainText(/Saved.*refresh/);
+  await expect(warning(page)).toContainText(/Saved.*refresh/);
   await expect(page.locator('.stranded textarea')).toHaveValue(/private version/);
   await button(page, 'Try again').click();
   await expect(version(page)).toHaveValue('private version');
@@ -590,7 +590,7 @@ test('guarded clicks return focus, and a pinned review remains addressable after
   await expect(box).toHaveValue('keep verdict');
   page.once('dialog', d => d.accept());
   await side(page, 'Overview').click();
-  await page.locator('.home-grid').waitFor();
+  await page.locator('.home-lead').waitFor();
   await page.goBack();
   await expect(page).toHaveURL(/review\?pair=red%2Borange/);
   await expect(box).toHaveValue('keep verdict');
@@ -599,12 +599,11 @@ test('guarded clicks return focus, and a pinned review remains addressable after
   await expect(gist).not.toHaveValue('keep description');
 });
 
-test('timeline drag defers external redraw, then releases it with no additional change', async ({ page, wiki }) => {
+test('dragging the slider defers an external redraw, then releases it with no additional change', async ({ page, wiki }) => {
   await openLive(page, '/day/90');
-  const chart = page.locator('.day-chart svg');
-  const bounds = await chart.boundingBox();
-  if (!bounds) throw Error('Missing chart');
-  await page.mouse.move(bounds.x + 260, bounds.y + 20);
+  const bounds = await page.getByRole('slider').boundingBox();
+  if (!bounds) throw Error('Missing slider');
+  await page.mouse.move(bounds.x + 260, bounds.y + bounds.height / 2);
   await page.mouse.down();
   const read = page.waitForResponse(r => r.url().endsWith('/api/world'));
   await wiki.outside(mira, text => text.replace('Day 30:', 'Day 205:'));

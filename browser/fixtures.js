@@ -32,6 +32,50 @@ export const button = (root, name) => root.getByRole('button', { name, exact: tr
 export const link = (root, name) => root.getByRole('link', { name, exact: true });
 /** @param {Root} page @param {string|RegExp} name */
 export const heading = (page, name) => page.getByRole('heading', { name, exact: true });
+/** The sidebar, as it stands on a wide screen. @param {Page} page */
+export const rail = page => page.locator('.gu-app__side');
+/** One page's link in the sidebar. Some say how many after their name, and what needs fixing before it. @param {Page} page @param {string} label */
+export const side = (page, label) => rail(page).getByRole('link', { name: new RegExp('^(\\d+ issues? to fix )?' + label + '( \\d+)?$') });
+/** A note's own link among the source notes, whether or not its folder is open. @param {Page} page @param {string} id */
+export const treeNote = (page, id) => rail(page).locator(`a[href="/n/${id.split('/').map(encodeURIComponent).join('/')}"]`);
+/** What the wiki says after doing something, and a warning, which stays beside it. @param {Page} page */
+export const message = page => page.locator('.gu-toast:not([data-leaving], [data-tone="warning"])');
+/** @param {Page} page */
+export const warning = page => page.locator('.gu-toast[data-tone="warning"]:not([data-leaving])');
+/** The button that opens a bullet's own menu. @param {import('@playwright/test').Locator} row */
+export const bulletMenu = row => row.locator(':scope > .bullet-tools button[aria-haspopup="menu"]');
+/** @param {Root} root @param {string|RegExp} name */
+export const menuItem = (root, name) => root.getByRole('menuitem', { name, exact: true });
+/** A menu unrolls as it opens, and what hasn't unrolled yet can't be pressed. Nobody's quick enough to
+ * try, except a test. @param {Page | import('@playwright/test').Locator} root @param {string} name */
+const pick = async (root, name) => {
+  await root.getByRole('menu').evaluate(el => Promise.allSettled(el.getAnimations({ subtree: true }).map(a => a.finished)));
+  await menuItem(root, name).click();
+};
+/** Pick something from a bullet's menu. @param {import('@playwright/test').Locator} row @param {string} name */
+export const bulletTool = async (row, name) => {
+  await bulletMenu(row).click();
+  await pick(row, name);
+};
+/** The path at the top of a page. @param {Page} page */
+export const crumbs = page => page.getByRole('navigation', { name: 'Breadcrumb' });
+/** The link in "On this page" that goes to a section. @param {Page} page @param {string} id */
+export const outlineLink = (page, id) => page.locator(`.outline a[href="#${id}"]`);
+/** How the pairs are shown on Colors. @param {Page} page @param {'Cards'|'List'|'Grid'} view */
+export const showPairs = async (page, view) => {
+  await page.getByRole('radio', { name: view, exact: true }).click();
+  await expect(page.locator(`[data-pair-view="${view.toLowerCase()}"]`)).toBeVisible();
+};
+/** The pairs as a list, one row each. @param {Page} page */
+export const pairRows = page => page.locator('[data-pair-view="list"] .gu-items > li:visible');
+/** The New menu, and what it offers. @param {Page} page @param {string} kind */
+export const startNew = async (page, kind = 'Something else') => {
+  await button(page, 'New').click();
+  await pick(page, kind);
+};
+/** A field by its exact label. One that has to be filled in has a star after its name.
+ * @param {Root} root @param {string} name */
+export const field = (root, name) => root.getByLabel(new RegExp(`^${name}( \\*)?$`));
 /** A character's page shows its editing controls, apart from adding, only in edit mode. It starts off,
  * and stays as it's left until the tab reloads.
  * @param {Page} page */

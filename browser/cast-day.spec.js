@@ -1,30 +1,30 @@
 // The Cast page and On a day: what a day records, and tables that stay readable when narrow.
-import { test, expect, button, link, heading, mira, quay } from './fixtures.js';
+import { test, expect, button, link, heading, mira, quay, outlineLink } from './fixtures.js';
 import { world } from '../dev/world.js';
 
 /** @typedef {import('@playwright/test').Page} Page */
 
 /** @param {Page} page */
 const summary = page => page.getByRole('region', { name: 'What happened' });
-/** @param {Page} page */
-const chartTop = async page => (await page.locator('.day-chart').boundingBox())?.y;
+/** Where everyone’s steps start, which is under the day’s events. @param {Page} page */
+const stepsTop = async page => (await page.locator('.day-history').boundingBox())?.y;
 
-test('each day says what is recorded on it, and the chart stays where it is', async ({ page, wiki }) => {
+test('each day says what is recorded on it, and everyone’s steps stay where they are', async ({ page, wiki }) => {
   await page.goto('/day/180');
   await expect(summary(page)).toContainText('Idra Sole learned Second Sunrise');
   await expect(summary(page)).toContainText('Step 10');
-  const top = await chartTop(page);
+  const top = await stepsTop(page);
   await button(page, /Earlier event/).click();
   await expect(summary(page)).toContainText('Teo Mallow: Drank Green.');
-  expect(await chartTop(page)).toBe(top);
+  expect(await stepsTop(page)).toBe(top);
   await page.getByRole('spinbutton').fill('179');
   await expect(summary(page)).toContainText('Nothing is recorded on this day.');
-  expect(await chartTop(page)).toBe(top);
+  expect(await stepsTop(page)).toBe(top);
   await page.getByRole('spinbutton').fill('0');
   await expect(heading(page, 'Day 0')).toBeVisible();
   const more = button(summary(page), /Show all \d+/);
   await expect(summary(page).getByRole('listitem')).toHaveCount(1);
-  expect(await chartTop(page)).toBe(top);
+  expect(await stepsTop(page)).toBe(top);
   await more.click();
   expect(await summary(page).getByRole('listitem').count()).toBeGreaterThan(1);
   await button(summary(page), 'Show fewer').click();
@@ -32,35 +32,27 @@ test('each day says what is recorded on it, and the chart stays where it is', as
   expect(await wiki.history()).toEqual([]);
 });
 
-test('each climb is filled with the colors drunk by then, which the table spells out', async ({ page }) => {
+test('everyone’s step and the colors drunk by then follow the day, and the table spells out the rest', async ({ page }) => {
   await page.goto('/day/180');
-  const row = page.locator('.day-chart svg > g').filter({ hasText: 'Idra Sole' });
-  /** The fills over one day, from the bottom up. @param {number} day */
-  const fillsOn = day => row.evaluate((g, day) => {
-    const ticks = [...document.querySelectorAll('.day-chart .day-tick')].map(t => [Number(t.textContent), Number(t.getAttribute('x'))]);
-    const [a = [0, 0], b = [0, 0]] = ticks;
-    const x = Number(a[1]) + (day - Number(a[0])) * (Number(b[1]) - Number(a[1])) / (Number(b[0]) - Number(a[0]));
-    return [...g.querySelectorAll('.day-fill')].filter(r => {
-      const left = Number(r.getAttribute('x'));
-      return left <= x && x < left + Number(r.getAttribute('width'));
-    }).sort((p, q) => Number(q.getAttribute('y')) - Number(p.getAttribute('y'))).map(r => r.getAttribute('fill'));
-  }, day);
-  const [red, blue, purple] = ['#d64533', '#2f7fd1', '#8a55c9'];
-  expect(await fillsOn(10)).toEqual([blue]);
-  expect(await fillsOn(30)).toEqual([blue, purple]);
-  expect(await fillsOn(120)).toEqual([blue, purple, red]);
-  await expect(page.locator('.day-chart svg > g').filter({ hasText: 'Nilo Quill' }).locator('.day-fill, .day-line')).toHaveCount(0);
-  await page.getByText('The chart as a table').click();
-  const cells = page.locator('.day-table tr').filter({ hasText: 'Idra Sole' }).locator('td');
-  await expect(cells.last()).toHaveText('Day 0: Blue · Day 19: Purple · Day 67: Red');
-  await expect(page.locator('.day-table tr').filter({ hasText: 'Nilo Quill' }).locator('td').last()).toHaveText('None yet');
+  const idra = page.locator('.day-table tbody tr').filter({ hasText: 'Idra Sole' });
+  const nilo = page.locator('.day-table tbody tr').filter({ hasText: 'Nilo Quill' });
+  for (const [day, colors, step] of /** @type {const} */ ([[10, 'Blue', 1], [30, 'Blue and Purple', 2], [120, 'Blue, Purple and Red', 8]])) {
+    await page.getByRole('spinbutton').fill(String(day));
+    await expect(heading(page, 'Day ' + day)).toBeVisible();
+    await expect(idra.locator('[data-cell="colors"]').getByRole('img')).toHaveAccessibleName(colors);
+    await expect(idra.getByRole('progressbar')).toHaveAttribute('aria-valuetext', `Step ${step} of 10`);
+    await expect(nilo.getByRole('progressbar')).toHaveAttribute('aria-valuetext', 'Not a drinker yet');
+  }
+  await expect(idra.locator('[data-cell="drinks"]')).toHaveText('Day 0: Blue · Day 19: Purple · Day 67: Red');
+  await expect(nilo.locator('[data-cell="drinks"]')).toHaveText('None yet');
+  await expect(page.locator('.day-chart').getByRole('img')).toHaveAccessibleName(/Idra Sole/);
 });
 
 test('color buttons line up down the Cast table, picked or not', async ({ page }) => {
   await page.goto('/cast');
-  await expect(page.locator('.cast-roster .color-toggle').first()).toBeVisible();
-  const columns = await page.locator('.cast-roster tbody tr').evaluateAll(rows => rows.map(row =>
-    [...row.querySelectorAll('.color-toggle')].map(b => Math.round(b.getBoundingClientRect().left)).join()));
+  await expect(page.locator('.cast-table [data-set-color]').first()).toBeVisible();
+  const columns = await page.locator('.cast-table tbody tr').evaluateAll(rows => rows.map(row =>
+    [...row.querySelectorAll('[data-set-color]')].map(b => Math.round(b.getBoundingClientRect().left)).join()));
   expect(columns.length).toBeGreaterThan(5);
   expect(new Set(columns).size).toBe(1);
 });
@@ -71,10 +63,10 @@ test('a day links to the exact ability and its date opens the day again', async 
   const row = page.locator('.ability-rows > li').filter({ hasText: 'Second Sunrise' });
   await expect(row).toBeFocused();
   await expect(row).toBeInViewport();
-  await expect(page.locator('[data-outline="abilities"]')).toHaveAttribute('aria-current', 'location');
+  await expect(outlineLink(page, 'abilities')).toHaveAttribute('aria-current', 'location');
   await expect(page.locator('.ability-rows a[href="/day/0"]')).toHaveText(/Day 0/);
-  await expect(link(page.locator('.status-card'), 'Low Water')).toHaveAttribute('href', /^\/combo\//);
-  await expect(page.locator('.card-day').first()).toHaveAttribute('href', '/day/46');
+  await expect(link(page.locator('#latest_standing'), 'Low Water')).toHaveAttribute('href', /^\/combo\//);
+  await expect(page.locator('#latest_standing .card-day').first()).toHaveAttribute('href', '/day/46');
   await page.reload();
   await expect(row).toBeFocused();
   await row.locator('.adv-day').click();
@@ -88,7 +80,7 @@ test('two milestones on one day lead to distinct rows, even after adding prose',
   await expect(links).toHaveCount(2);
   expect(await links.first().getAttribute('href')).not.toBe(await links.last().getAttribute('href'));
   await links.last().click();
-  const row = page.locator('[data-advancement] .adv-list > li').filter({ hasText: 'Red around 3%' });
+  const row = page.locator('[data-advancement] .gu-timeline__event').filter({ hasText: 'Red around 3%' });
   await expect(row).toBeFocused();
   await wiki.outside(mira, text => text.replace('## Advancement', 'Extra prose.\n\n## Advancement'));
   await page.reload();
@@ -146,7 +138,7 @@ test.describe('ages in the cast', () => {
 
   test('use Age at beginning, including zero, and fall back to Age', async ({ page }) => {
     await page.goto('/cast');
-    const age = (/** @type {string} */ name) => page.getByRole('row').filter({ has: link(page, name) }).locator('.cast-age');
+    const age = (/** @type {string} */ name) => page.getByRole('row').filter({ has: link(page, name) }).locator('[data-cell="age"]');
     await expect(age('Ana Age')).toHaveText('Age 26 at beginning');
     await expect(age('Bram Age')).toHaveText('Age 52');
     await expect(age('Sam Age')).toHaveText('Age 0 at beginning');
@@ -173,12 +165,12 @@ test.describe('a reader', () => {
     await page.goto('/cast');
     const row = page.getByRole('row').filter({ has: link(page, 'Mira Fen') });
     await expect(row.locator('.plan-list li')).toHaveText([/1\s*Red/, /2\s*Blue/]);
-    await expect(row.locator('.color-toggle')).toHaveCount(0);
+    await expect(row.locator('[data-set-color]')).toHaveCount(0);
     await expect(page.getByText('save immediately')).toHaveCount(0);
     await page.setViewportSize({ width: 390, height: 844 });
     await button(page, 'Details for Mira Fen').click();
     await expect(row.locator('.plan-list')).toBeVisible();
-    await expect(row.locator('.color-toggle')).toHaveCount(0);
+    await expect(row.locator('[data-set-color]')).toHaveCount(0);
   });
 });
 
@@ -187,26 +179,26 @@ test.describe('on a phone', () => {
 
   test('Cast expands in place and keeps the same controls when resized', async ({ page }) => {
     await page.goto('/cast');
-    const row = page.locator('.cast-roster tbody tr').filter({ has: link(page, 'Mira Fen') });
+    const row = page.locator('.cast-table tbody tr').filter({ has: link(page, 'Mira Fen') });
     const details = button(row, 'Details for Mira Fen');
     await expect(row.locator('.cast-now')).toContainText('Step 2 of 10');
-    await expect(row.locator('.cast-plan')).toBeHidden();
+    await expect(row.locator('[data-cell="plan"]')).toBeHidden();
     await details.click();
-    await expect(row.locator('.cast-age')).toContainText('29 at beginning');
-    await expect(row.locator('.num')).toContainText('2 of 10');
-    await expect(row.locator('.cast-plan .color-toggle:visible')).toHaveCount(6);
-    // Wide enough for a whole color name on one line.
-    expect((await row.locator('.cast-plan .color-toggle').nth(1).boundingBox())?.width).toBeGreaterThan(80);
-    const wrap = page.locator('.cast-scroll');
+    await expect(row.locator('[data-cell="age"]')).toContainText('29 at beginning');
+    await expect(row.locator('[data-cell="bonds"]')).toContainText('2 of 10');
+    await expect(row.locator('[data-cell="plan"] [data-set-color]:visible')).toHaveCount(6);
+    // All six fit side by side, each big enough to press.
+    for (const color of await row.locator('[data-cell="plan"] [data-set-color]').all()) expect((await color.boundingBox())?.width).toBeGreaterThanOrEqual(24);
+    const wrap = page.locator('.cast-table .gu-table__scroll');
     expect(await wrap.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(details).toBeHidden();
-    await expect(row.locator('.cast-step')).toBeVisible();
+    await expect(row.locator('[data-cell="step"]')).toBeVisible();
     await page.setViewportSize({ width: 320, height: 720 });
     await expect(details).toHaveAttribute('aria-expanded', 'true');
     await details.click();
-    await expect(row.locator('.cast-plan')).toBeHidden();
+    await expect(row.locator('[data-cell="plan"]')).toBeHidden();
   });
 
   test('the day page fits', async ({ page }) => {
@@ -245,8 +237,8 @@ test('a day being typed isn’t shown until it’s finished, and Enter or the ar
 test('a list of one type leaves out the type and the file, and a folder still says where a note is', async ({ page }) => {
   for (const address of ['/browse/Type/Ability', '/folder/Abilities']) {
     await page.goto(address);
-    const row = page.locator('.index-rows .row').first();
-    await expect(row.locator('strong')).toHaveText('Ember Ear');
+    const row = page.locator('.index-rows > li').first();
+    await expect(row.locator('.gu-item__title')).toHaveText('Ember Ear');
     await expect(row).not.toContainText('Ability');
     await expect(row).not.toContainText('.md');
   }

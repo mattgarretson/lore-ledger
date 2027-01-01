@@ -1,76 +1,78 @@
 // A pair's or triple's own page, what the review page shows of a pair, and the hover card
 // for colors and combos.
 import { h } from 'preact';
-import { ColorChip, mountRoot, NewLink } from './components.js';
-import { $, esc, setPage } from './shared.js';
+import { Alert, Button, DescriptionList, DetailPanel, NameCard, Prose, Text } from './entis/index.js';
+import { ColorChip, ColorChips, Colors, Html, Mark, NewLink, preactView, Rows, Section, StatusTag } from './components.js';
+import { esc, setPage } from './shared.js';
 import { world } from './data.js';
-import { abilitiesWith, bulletTools, colorByKey, editUrl, hex, joined, listTarget, pairByKey, pitchButtons, source, STAGES, statusLabel, tripleByKey } from './world-parts.js';
-import { AbilityList, BulletList, From, Holders, NoOneYet, NoteLink, OpenSections, Passages, Picker, Section, StatusTag, TripleRow } from './world-components.js';
+import { abilitiesWith, bulletTools, colorByKey, editUrl, listTarget, pairByKey, pitchButtons, source, STAGES, statusLabel, tripleByKey } from './world-parts.js';
+import { AbilityList, BulletList, ComboCards, ComboLink, From, Holders, Lines, NoOneYet, NoteLink, OpenSections, Passages, Picker, stageKey, useBulletMenus } from './world-components.js';
+import { PairEditor } from './inline-edit.js';
 
 /** @typedef {import('../lib/types.js').MagicSummary['pairs'][number]} Pair */
 /** @typedef {import('../lib/types.js').MagicSummary['triples'][number]} Triple */
 /** @typedef {import('../lib/types.js').MagicSummary} Magic */
 
-/** Colors joined up, as in Red + Blue, each one a link to its page. @param {{ magic: Magic, colors: string[] }} props */
-const Chips = ({ magic, colors }) => <>{colors.map((c, i) => <>{i > 0 && <span class="plus">+</span>}<ColorChip magic={magic} name={c} /></>)}</>;
-
 /** @param {{ x: Pair|Triple }} props */
-const SourceNote = ({ x }) => x.source ? <><span>From <From from={x.source} /></span>{world.canEdit && <a href={editUrl(x.source)}>Edit</a>}</> : null;
+const SourceNote = ({ x }) => x.source ? <><span>From <From from={x.source} /></span>{world.canEdit && <a class="gu-link" href={editUrl(x.source)}>Edit</a>}</> : null;
 
 /** @param {{ p: Pair }} props */
-const ReviewLink = ({ p }) => world.canEdit ? <a href={'/review?pair=' + encodeURIComponent(p.key)}>Review</a> : null;
+const ReviewLink = ({ p }) => world.canEdit ? <a class="gu-link" href={'/review?pair=' + encodeURIComponent(p.key)}>Review</a> : null;
 
-/** What a pair is: shared by its full page, its side panel and its review card.
- * @param {{ magic: Magic, p: Pair, forReview?: boolean }} props */
-export function PairCore({ magic, p, forReview }) {
+/** What a pair is: shared by its full page, its side panel and its review card. `inside` is for the panel, where
+ * the parts sit on the panel itself rather than on cards of their own.
+ * @param {{ magic: Magic, p: Pair, forReview?: boolean, inside?: boolean }} props */
+export function PairCore({ magic, p, forReview, inside }) {
   const abilities = abilitiesWith(p.key);
-  return <><div class="ladder">
-      {p.early && <div><h3>Seasoning: both at once, through capillaries</h3><p dangerouslySetInnerHTML={{ __html: p.early.html }}></p></div>}
-      <div><h3>Fused: what the dual system discovers</h3><p dangerouslySetInnerHTML={{ __html: `<strong>${esc(p.name)}.</strong> ${p.gist?.html ?? ''}` }}></p></div>
-    </div>
-    {p.statusNote && !forReview && <p class="status-note" dangerouslySetInnerHTML={{ __html: p.statusNote.html }}></p>}
-    {(p.details.length > 0 || world.canEdit) && (<Section title="What it can do"><BulletList items={p.details} target={listTarget({ kind: 'pair', key: p.key })}
+  const part = inside ? { bare: true, level: /** @type {const} */ (3) } : {};
+  return <><Section title="What it is" hideTitle {...part}><DescriptionList variant="stacked" items={[
+      ...(p.early ? [{ term: 'Seasoning: both at once, through capillaries', value: <Html html={p.early.html} /> }] : []),
+      { term: 'Fused: what the dual system discovers', value: <><strong>{p.name}.</strong> <Html html={p.gist?.html ?? ''} /></> },
+      ...(p.statusNote && !forReview ? [{ term: 'Your note on it', value: <Html html={p.statusNote.html} /> }] : []),
+    ]} /></Section>
+    {(p.details.length > 0 || world.canEdit) && (<Section title="What it can do" {...part}><BulletList items={p.details} target={listTarget({ kind: 'pair', key: p.key })}
       row={(/** @type {import('../lib/types.js').ListItem} */ i) => `${i.html}${bulletTools()}`} /></Section>)}
-    {!forReview && <Section title="Who has it"><Holders magic={magic} holders={p.holders} stages={STAGES.pair} empty={<NoOneYet what="has both" />} /></Section>}
-    {!forReview && (abilities.length > 0 || world.canEdit) && (<Section title="Abilities" sub="Ability notes that use this pair, seasoned or fused.">{abilities.length > 0 && <AbilityList list={abilities} />}
-      <NewLink label="New ability" type="Ability" colors={p.colors} from={'/combo/' + p.key} /></Section>)}</>;
+    {!forReview && <Section title="Who has it" sub={stageKey(STAGES.pair, p.holders)} {...part}><Holders magic={magic} holders={p.holders} stages={STAGES.pair} empty={<NoOneYet what="has both" />} /></Section>}
+    {!forReview && (abilities.length > 0 || world.canEdit) && (<Section title="Abilities" sub="Ability notes that use this pair, seasoned or fused." {...part}
+      actions={<NewLink label="New ability" type="Ability" colors={p.colors} from={'/combo/' + p.key} />}>{abilities.length > 0 && <AbilityList list={abilities} />}</Section>)}</>;
 }
 
 /** Parts of wall lines, each able to open its whole line for editing.
  * @param {{ parts: import('../lib/types.js').WallPassage[] }} props */
-const WallParts = ({ parts }) => (<ul class="passages">{parts.map((p) => (<li data-bullet={world.canEdit ? '' : null} data-raw={world.canEdit ? p.line.raw : null}
-  data-list={listTarget({ kind: 'color', color: p.line.color, bucket: 'wall' })}
-  dangerouslySetInnerHTML={{ __html: `${p.html} ${source(p.from)}${bulletTools({ edit: 'Edit whole line', remove: false })}` }}></li>))}</ul>);
+function WallParts({ parts }) {
+  const box = useBulletMenus();
+  return (<div ref={box}><Prose className="passages"><ul>{parts.map((p) => (<li data-bullet={world.canEdit ? '' : null} data-raw={world.canEdit ? p.line.raw : null}
+    data-list={listTarget({ kind: 'color', color: p.line.color, bucket: 'wall' })}
+    dangerouslySetInnerHTML={{ __html: `${p.html} ${source(p.from)}${bulletTools({ edit: 'Edit whole line', remove: false })}` }}></li>))}</ul></Prose></div>);
+}
 
 /** What the colors' walls say about a pair, for and against. Empty sections don't show.
- * @param {{ x: Pair|Triple, editLines?: boolean, kind?: string, why?: string }} props */
-export function WallSections({ x, editLines, kind = 'pair', why = 'Limits that send you to this pair.' }) {
+ * @param {{ x: Pair|Triple, editLines?: boolean, kind?: string, why?: string, inside?: boolean }} props */
+export function WallSections({ x, editLines, kind = 'pair', why = 'Limits that send you to this pair.', inside }) {
+  const part = inside ? { bare: true, level: /** @type {const} */ (3) } : {};
   const list = (/** @type {import('../lib/types.js').WallPassage[]} */ parts) => editLines ? <WallParts parts={parts} /> : <Passages list={parts} />;
   return <>
-    {x.fromWalls.length > 0 && <Section title="Why it exists" sub={why}>{list(x.fromWalls)}</Section>}
-    {x.pitched.length > 0 && <Section title="Pitched" sub={`Ideas for this ${kind} that aren’t settled yet.`}><ul class="passages">{x.pitched.map((p) => <li dangerouslySetInnerHTML={{ __html: `${p.html} ${source(p.from)}${pitchButtons(p)}` }}></li>)}</ul></Section>}
-    {x.ruledOut.length > 0 && <Section title="Ruled out" sub={`Things the limits say this ${kind} can’t do.`}>{list(x.ruledOut)}</Section>}
+    {x.fromWalls.length > 0 && <Section title="Why it exists" sub={why} {...part}>{list(x.fromWalls)}</Section>}
+    {x.pitched.length > 0 && <Section title="Pitched" sub={`Ideas for this ${kind} that aren’t settled yet.`} {...part}><Lines lines={x.pitched.map((p) => `${p.html} ${source(p.from)}${pitchButtons(p)}`)} /></Section>}
+    {x.ruledOut.length > 0 && <Section title="Ruled out" sub={`Things the limits say this ${kind} can’t do.`} {...part}>{list(x.ruledOut)}</Section>}
   </>;
 }
 
-/** @param {{ magic: Magic, x: Pair|Triple, kind: string, children?: import('preact').ComponentChildren }} props */
-function ComboHead({ magic, x, kind, children }) {
-  return (<header class="color-head">
-    <div class="slab" style={'background:' + joined(x.colors.map(hex))}><h1 class="view-title slab-title">{x.name}</h1></div>
-    <div><p class="combo-colors"><Chips magic={magic} colors={x.colors} /></p>
-    <p class="meta"><span class="eyebrow">{kind}</span>{children}<SourceNote x={x} /></p></div>
-  </header>);
-}
+/** @param {{ x: Pair|Triple, kind: string, level?: 1 | 2, about?: import('preact').ComponentChildren, children?: import('preact').ComponentChildren }} props */
+const ComboHead = ({ x, kind, level = 1, about, children }) => (<NameCard className="name" headingLevel={level} title={x.name} eyebrow={x.colors.join(' + ')} media={<Colors colors={x.colors} />}>
+  {about}
+  <p class="facts"><span><ColorChips colors={x.colors} /></span><span>{kind}</span>{children}<SourceNote x={x} /></p>
+</NameCard>);
 
 /** @param {{ magic: Magic, p: import('../lib/types.js').Pair }} props */
 function PairPage({ magic, p }) {
   const triples = magic.triples.filter((t) => p.colors.every((c) => t.colors.includes(c)));
   return <>
     <Picker magic={magic} />
-    <ComboHead magic={magic} x={p} kind="Pair"><span><StatusTag magic={magic} status={p.status} /></span><ReviewLink p={p} /></ComboHead>
+    <ComboHead x={p} kind="Pair"><StatusTag status={p.status} /><ReviewLink p={p} /></ComboHead>
     <PairCore magic={magic} p={p} />
     <WallSections x={p} />
-    <Section title="Triples built on it" sub="The dot is the third color added."><ul class="triple-list">{triples.map((t) => <TripleRow key={t.key} triple={t} hide={p.colors} />)}</ul></Section>
+    <Section bare title="Triples built on it" sub="Each one adds a third color."><ComboCards class="triples" label="Triples built on it" items={triples} /></Section>
     <OpenSections x={p} />
   </>;
 }
@@ -89,24 +91,21 @@ function TriplePage({ magic, t }) {
       return person.colors.length === 2 && missing.length === 1 && missing[0] ? [{ person, missing: missing[0] }] : [];
     });
   const abilities = abilitiesWith(t.key);
-  const combo = (/** @type {{ key: string, name: string }} */ x) => <a href={'/combo/' + x.key} data-combo={x.key}>{x.name}</a>;
 
   return <>
     <Picker magic={magic} />
-    <ComboHead magic={magic} x={t} kind={`${t.tier} triple`}>{magic.tierNotes[t.tier] && <span>{magic.tierNotes[t.tier]}</span>}</ComboHead>
-    {t.summary && <p class="lead" dangerouslySetInnerHTML={{ __html: t.summary.html }}></p>}
-    {t.verdict && <p class="verdict-line">Your verdict: <span dangerouslySetInnerHTML={{ __html: `“${t.verdict.html}”` }}></span></p>}
-    <div class="bullet-list" data-list={listTarget({ kind: 'triple', key: t.key })}><dl class="fields">{t.fields.map((f) => (<div data-bullet={world.canEdit ? '' : null}
-      data-raw={world.canEdit ? f.raw : null}><dt>{f.label ?? ''}</dt><dd dangerouslySetInnerHTML={{ __html: `${f.html}${bulletTools()}` }}></dd></div>))}</dl>{world.canEdit
-      && <button type="button" class="bullet-add" data-bullet-add="">+ Add a bullet</button>}</div>
-    <Section title="Who has it"><Holders magic={magic} holders={t.holders} stages={STAGES.triple} empty={<NoOneYet what="has all three" />} />{shortOne.length > 0
-      && <p class="hub-sub">One color away: {shortOne.map((x, i) => <>{i ? ', ' : ''}<NoteLink of={x.person} /> (needs <ColorChip magic={magic} name={x.missing} />)</>)}</p>}</Section>
-    {(abilities.length > 0 || world.canEdit) && (<Section title="Abilities" sub="Ability notes that need all three fused.">{abilities.length > 0 && <AbilityList list={abilities} />}
-      <NewLink label="New ability" type="Ability" colors={t.colors} from={'/combo/' + t.key} /></Section>)}
-    <Section title="Built from" sub="The three fusions on the way up, and what else each one could have become."><div class="built">{built.map(({ list, pair, siblings }) => (<div class="built-row">
-      <div class="built-pair"><span class="dots" role="img" aria-label={list.join(', ')}>{list.map((c) => <i style={'--c:' + hex(c)}></i>)}</span>{pair ? combo(pair) : list.join(' + ')}{pair && <StatusTag magic={magic} status={pair.status} />}</div>
-      <div class="built-also">{siblings.length > 0 && <>Also leads to {siblings.map((x, i) => <>{i ? ', ' : ''}{combo(x)}</>)}</>}</div>
-    </div>))}</div></Section>
+    <ComboHead x={t} kind={`${t.tier} triple`} about={<>{t.summary && <p><Html html={t.summary.html} /></p>}{t.verdict && <p>Your verdict: “<Html html={t.verdict.html} />”</p>}</>}>
+      {magic.tierNotes[t.tier] && <span>{magic.tierNotes[t.tier]}</span>}</ComboHead>
+    <Section title="What it does"><BulletList items={t.fields} target={listTarget({ kind: 'triple', key: t.key })}
+      row={(f) => `${f.label ? `<strong>${esc(f.label)}:</strong> ` : ''}${f.html}${bulletTools()}`} /></Section>
+    <Section title="Who has it" sub={stageKey(STAGES.triple, t.holders)}><Holders magic={magic} holders={t.holders} stages={STAGES.triple} empty={<NoOneYet what="has all three" />} />{shortOne.length > 0
+      && <Text kind="note">One color away: {shortOne.map((x, i) => <>{i ? ', ' : ''}<NoteLink of={x.person} /> (needs <ColorChip name={x.missing} />)</>)}</Text>}</Section>
+    {(abilities.length > 0 || world.canEdit) && (<Section title="Abilities" sub="Ability notes that need all three fused."
+      actions={<NewLink label="New ability" type="Ability" colors={t.colors} from={'/combo/' + t.key} />}>{abilities.length > 0 && <AbilityList list={abilities} />}</Section>)}
+    <Section title="Built from" sub="The three fusions on the way up, and what else each one could have become."><Rows class="two-links" label="Built from" rows={built.map(({ list, pair, siblings }) => ({
+      colors: list, title: pair ? <ComboLink of={pair} /> : list.join(' + '), end: pair && <StatusTag status={pair.status} />,
+      text: siblings.length > 0 && <>Also leads to {siblings.map((x, i) => <>{i ? ', ' : ''}<ComboLink of={x} /></>)}</>,
+    }))} /></Section>
     <WallSections x={t} kind="triple" why="Solo limits that point at this exact triple." />
     <OpenSections x={t} />
   </>;
@@ -122,51 +121,26 @@ export function viewCombo(key, elsewhere) {
   const x = pair ?? triple;
   if (!x) return null;
   setPage(x.name, [{ label: 'Colors', href: '/colors' }, { label: `${x.colors.join(' + ')}: ${x.name}` }]);
-  return { html: '<div class="wide hub" data-combo-page></div>', wire(root, scope) {
-    mountRoot(scope, $('[data-combo-page]', root))(pair ? h(PairPage, { magic, p: { ...pair, elsewhere } })
-      : h(TriplePage, { magic, t: { .../** @type {Triple} */ (triple), elsewhere } }));
-  } };
+  return preactView('', pair ? h(PairPage, { magic, p: { ...pair, elsewhere } }) : h(TriplePage, { magic, t: { .../** @type {Triple} */ (triple), elsewhere } }));
 }
 
-/** The side panel on the colors page. @param {{ magic: Magic, p: Pair }} props */
-export function PairPanel({ magic, p }) {
-  return <><header class="pair-panel-head">
-      <div class="pair-panel-title slab" style={'background:' + joined(p.colors.map(hex))}><h2 class="slab-title">{p.name}</h2></div>
-      <button type="button" class="icon-close" data-pair-close="" aria-label="Close">×</button>
-    </header>
-    <p class="panel-stranded" role="alert">Some unsaved text couldn’t be put back on the page. <button type="button" class="button-plain" data-pair-close="" data-show-stranded="">Close this to copy it</button></p>
-    <p class="combo-colors"><Chips magic={magic} colors={p.colors} /></p>
-    <p class="meta"><span><StatusTag magic={magic} status={p.status} /></span><a href={'/combo/' + p.key}>Full page</a><ReviewLink p={p} /><SourceNote x={p} /></p>
-    <PairCore magic={magic} p={p} />
-    {(p.fromWalls.length > 0 || p.ruledOut.length > 0 || p.pitched?.length > 0) && <div class="pair-panel-why"><WallSections x={p} /></div>}</>;
-}
-
-/** Its fields are filled in and read by inline-edit.js, so Preact only sets what they start as.
- * @param {{ p: Pair }} props */
-function PairEditor({ p }) {
-  if (!world.canEdit) return null;
-  return (<div class="pair-edit" data-pair-edit="" data-key={p.key}>
-    <button type="button" class="bullet-add" data-pair-edit-open="">Edit name and description</button>
-    <form data-pair-edit-form="" data-id={p.source.id} data-expected={p.expected} hidden>
-      <label>Name<input type="text" name="name" data-inline-edit="" defaultValue={p.name} /></label>
-      <label>When you first fuse them<textarea name="early" rows={2} data-inline-edit="" defaultValue={p.raw.early}></textarea></label>
-      <label>What it becomes<textarea name="gist" rows={2} data-inline-edit="" defaultValue={p.raw.gist}></textarea></label>
-      <p class="pick-message" data-pair-edit-message="" role="alert" hidden></p>
-      <div class="pick-actions"><button type="submit" class="button-solid">Save</button><button type="button" class="button-plain" data-pair-edit-cancel="">Cancel</button></div>
-    </form>
-  </div>);
-}
+/** The side panel on the colors page. @param {{ magic: Magic, p: Pair, close: (toCopy?: boolean) => void }} props */
+export const PairPanel = ({ magic, p, close }) => (<DetailPanel title={p.name} media={<Mark names={p.colors} size="md" />} onClose={() => close()} closeLabel="Close" lead={<ColorChips colors={p.colors} />}>
+  <div class="panel-stranded"><Alert tone="warning" action={<Button size="sm" variant="secondary" onClick={() => close(true)}>Close this to copy it</Button>}>Some unsaved text couldn’t be put back on the page.</Alert></div>
+  <p class="facts"><StatusTag status={p.status} /><a class="gu-link" href={'/combo/' + p.key}>Full page</a><ReviewLink p={p} /><SourceNote x={p} /></p>
+  <PairCore magic={magic} p={p} inside />
+  <WallSections x={p} inside />
+</DetailPanel>);
 
 /** What the pair is on one side, what the walls say about it on the other. @param {{ magic: Magic, p: Pair }} props */
 function ReviewDetails({ magic, p }) {
   const abilities = abilitiesWith(p.key);
-  return (<div class="review-cols"><div><p class="pick-source"><a href={'/combo/' + p.key} data-combo={p.key}>Full page</a>{world.canEdit && p.source && <> · <a href={editUrl(p.source)}>Edit</a></>}</p>
-    <div class="slab" style={'background:' + joined(p.colors.map(hex))}><h2 class="review-name slab-title" tabindex={-1}>{p.name}</h2></div>
-    <p class="combo-colors"><Chips magic={magic} colors={p.colors} /> <StatusTag magic={magic} status={p.status} /></p>
-    <PairEditor p={p} />
+  return (<div class="halves"><div class="sheet">
+    <ComboHead x={p} kind="Pair" level={2}><StatusTag status={p.status} /><a class="gu-link" href={'/combo/' + p.key} data-combo={p.key}>Full page</a></ComboHead>
+    {world.canEdit && <PairEditor p={p} />}
     <PairCore magic={magic} p={p} forReview />
-    {abilities.length > 0 && <Section title="Abilities"><AbilityList list={abilities} /></Section>}</div><div>
-    {!p.fromWalls.length && <p class="status-note">Neither wall points at this pair yet.</p>}
+    {abilities.length > 0 && <Section title="Abilities"><AbilityList list={abilities} /></Section>}</div><div class="sheet">
+    {!p.fromWalls.length && <Alert>Neither wall points at this pair yet.</Alert>}
     <WallSections x={p} editLines />
     {p.questions.length > 0 && <Section title="Still open"><Passages list={p.questions} /></Section>}</div></div>);
 }

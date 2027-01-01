@@ -18,5 +18,5 @@
     "types": [],
     "skipLibCheck": true
   },
-  "include": ["public/*.js", "public/*.jsx"]
+  "include": ["public/*.js", "public/*.jsx", "public/entis/css.d.ts"]
 }

@@ -1,37 +1,26 @@
 // Everything still undecided across the magic: the top of Open items.
-import { Fold } from './components.js';
-import { BulletList, NoteLink } from './world-components.js';
+import { LinkButton, Text } from './entis/index.js';
+import { Buttons, Fold, Html, Rows, Section } from './components.js';
+import { BulletList, Lines, NoteLink } from './world-components.js';
 import { esc, pileUrl } from './shared.js';
 import { world } from './data.js';
-import { bulletTools, editUrl, hex, listTarget, pitchButtons, source } from './world-parts.js';
+import { bulletTools, editUrl, listTarget, pitchButtons, source } from './world-parts.js';
 
 /* ---------- decisions still to make ---------- */
-/** Color buttons for a combo a wall hasn't picked. The wall's own color is always part of it. */
-/** @param {import('../lib/types.js').Decision} u */
-function decidePicker(u) {
-  if (!world.canEdit || !world.magic) return '';
-  const buttons = world.magic.colors
-    .map((c) => {
-      const own = c.name === u.color;
-      return `<button type="button" class="color-toggle${own ? ' is-own' : ''}" data-decide-color="${esc(c.name)}" aria-pressed="${own}" title="${esc(own ? `It’s on ${c.name}’s wall, so ${c.name} is part of it` : `Add ${c.name}`)}" style="--c:${esc(c.hex)}"${own ? ' disabled' : ''}><i></i>${esc(c.name)}</button>`;
-    })
-    .join('');
-  return `<div class="decide" data-decide data-id="${esc(u.from.id)}" data-section="${esc(u.color)}" data-raw="${esc(u.raw)}">
-    <span class="color-set" role="group" aria-label="Colors for this combo">${buttons}</span>
-    <button type="button" class="decide-save" data-decide-save disabled>Pick a color</button>
-  </div>`;
-}
+/** Room for the colors of a combo a wall hasn't picked, which inline-edit.jsx draws. @param {import('../lib/types.js').Decision} u */
+const decidePicker = (u) => (world.canEdit
+  ? `<div class="decide" data-decide data-id="${esc(u.from.id)}" data-section="${esc(u.color)}" data-raw="${esc(u.raw)}"></div>` : '');
 
 /** @typedef {import('../lib/types.js').ComboBrief & { statusNote?: import('../lib/types.js').ListItem | null }} Row */
 
-/** @param {{ list: Row[], note?: boolean, href?: (item: Row) => string }} props */
-const ComboRows = ({ list, note, href }) => <ul class="combo-rows">{list.map((x) => <li key={x.key}><a href={href ? href(x) : '/combo/' + x.key} data-combo={x.key}>{x.name}</a><span class="combo-row-colors">{x.colors.map((c, i) => <>{i ? ' + ' : ''}<span class="hue" style={'--c:' + hex(c)}>{c}</span></>)}</span>{note && x.statusNote && <span class="combo-row-note" dangerouslySetInnerHTML={{ __html: x.statusNote.html }}></span>}</li>)}</ul>;
-
-/** Each line arrives as HTML, with buttons that inline-edit.js works. @param {{ lines: string[] }} props */
-const Lines = ({ lines }) => <ul class="passages">{lines.map((line) => <li dangerouslySetInnerHTML={{ __html: line }}></li>)}</ul>;
+/** @param {{ label: string, list: Row[], note?: boolean, href?: (item: Row) => string }} props */
+const Combos = ({ label, list, note, href }) => (<Rows label={label} rows={list.map((x) => ({
+  key: x.key, colors: x.colors, title: <a href={href ? href(x) : '/combo/' + x.key} data-combo={x.key}>{x.name}</a>,
+  text: <>{x.colors.join(' + ')}{note && x.statusNote && <>. <Html html={x.statusNote.html} /></>}</>,
+}))} />);
 
 /** @param {{ id: string, title: string, count?: number, children?: import('preact').ComponentChildren }} props */
-const Block = ({ id, title, count, children }) => <Fold id={'decide:' + id} summary={<h3>{title} <small>{count}</small></h3>} undecided>{children}</Fold>;
+const Block = ({ id, title, count, children }) => <Fold id={'decide:' + id} summary={<>{title} ({count})</>}>{children}</Fold>;
 
 export function Undecided() {
   const { magic, cast } = world;
@@ -44,7 +33,7 @@ export function Undecided() {
     .filter((x) => x.list.length);
   if (![magic.pitches.length, magic.undecided.length, piles.length, unassigned.length, noColors.length, cast.gaps.length, magic.questions].some(Boolean)) return null;
 
-  return (<section class="task-group undecided"><h2>Decisions still to make</h2>
+  return (<Section title="Decisions still to make">
     {magic.pitches.length > 0 && (<Block id="pitches" title="Pitches to accept or reject" count={magic.pitches.length}>
       <Lines lines={magic.pitches.map((p) => `${p.html} ${source(p.from)}${pitchButtons(p)}`)} /></Block>)}
     {magic.undecided.length > 0 && (<Block id="combos" title="Combos with no colors picked" count={magic.undecided.length}>
@@ -53,12 +42,12 @@ export function Undecided() {
       const pile = pileUrl(s);
       const pairUrl = (/** @type {Row} */ x) => `${pile}${pile.includes('?') ? '&' : '?'}pair=${encodeURIComponent(x.key)}`;
       return (<Block key={s.key} id={s.pile ?? s.key} title={s.openTitle ?? s.label} count={list.length}>
-        <ComboRows list={list} note={s.showNote} href={pairUrl} /><p><a href={pile}>Review these</a></p></Block>);
+        <Combos label={s.openTitle ?? s.label} list={list} note={s.showNote} href={pairUrl} /><Buttons><LinkButton size="sm" variant="secondary" href={pile}>Review these</LinkButton></Buttons></Block>);
     })}
-    {unassigned.length > 0 && <Block id="unassigned" title={`${firstTier} triples nobody has`} count={unassigned.length}><ComboRows list={unassigned} /></Block>}
-    {noColors.length > 0 && <Block id="no-colors" title="Characters with no colors" count={noColors.length}><p>{noColors.map((p, i) => <>{i ? ', ' : ''}<NoteLink of={p} /></>)}</p></Block>}
-    {cast.gaps.length > 0 && <Block id="gaps" title="Relationships with nothing written" count={cast.gaps.length}><p><a href="/cast">See them on the cast page</a></p></Block>}
+    {unassigned.length > 0 && <Block id="unassigned" title={`${firstTier} triples nobody has`} count={unassigned.length}><Combos label={`${firstTier} triples nobody has`} list={unassigned} /></Block>}
+    {noColors.length > 0 && <Block id="no-colors" title="Characters with no colors" count={noColors.length}><Text>{noColors.map((p, i) => <>{i ? ', ' : ''}<NoteLink of={p} /></>)}</Text></Block>}
+    {cast.gaps.length > 0 && <Block id="gaps" title="Relationships with nothing written" count={cast.gaps.length}><Text><a class="gu-link" href="/cast">See them on the cast page</a></Text></Block>}
     {magic.questions && (<Block id="questions" title="Open questions" count={magic.questions.length}>
       <BulletList items={magic.questions} target={listTarget({ kind: 'questions' })} row={(/** @type {import('../lib/types.js').ListItem} */ i) => `${i.html}${bulletTools()}`} /></Block>)}
-  </section>);
+  </Section>);
 }

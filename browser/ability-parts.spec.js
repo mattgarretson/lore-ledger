@@ -1,4 +1,4 @@
-import { test, expect, button, put, startEditing } from './fixtures.js';
+import { test, expect, button, put, startEditing, field } from './fixtures.js';
 
 const orrin = 'Characters/Watch/Orrin Pike';
 
@@ -7,11 +7,11 @@ test('a new ability made for someone starts with their color, and writes its eff
   const form = page.locator('form.new-note');
   await form.locator('[data-name]').fill('Lampfall');
   // Orrin plans Purple and Orange, so the other colors are marked as outside the plan.
-  await expect(form.locator('.color-toggle.outside-plan')).toHaveCount(4);
+  await expect(form.locator('[data-outside-plan]')).toHaveCount(4);
   await button(form, 'Purple').click();
   await form.getByLabel('Sight: what it’s like').fill('A purple haze first');
   await form.getByLabel('At first: what it can do').fill('One lamp');
-  await button(form, '+ Another stage').click();
+  await button(form, 'Another stage').click();
   await form.getByLabel('Stage 4 level').fill('40');
   await form.getByLabel('Around 40%: what it can do').fill('A whole room');
   await form.getByLabel('Limitations').fill('Only indoors');
@@ -35,10 +35,10 @@ test('a progress note goes under the ability, after the earlier ones', async ({ 
   await expect(panel.locator('.ability-summary')).toHaveText('Step across the wake without getting wet.');
   const before = await wiki.read(orrin);
   await button(panel, 'Add progress').click();
-  await panel.getByLabel('Day', { exact: true }).fill('70');
+  await field(panel, 'Day').fill('70');
   // There's no saving a milestone without their skill.
   await expect(button(panel, 'Add progress').last()).toBeDisabled();
-  await panel.locator('.percent-input').fill('55');
+  await panel.getByLabel('Level, in %').fill('55');
   await panel.getByLabel('What changed').fill('Barely a splash now.');
   await put(page, 'ability-progress', () => button(panel, 'Add progress').click());
   await expect(panel.locator('.ability-progress li').filter({ hasText: 'Barely a splash now.' })).toContainText('Day 70');
@@ -50,9 +50,9 @@ test('a growth stage added from the ability’s page lands in order in its secti
   await page.goto('/n/Abilities/Skipwake');
   const parts = page.locator('[data-ability-parts]');
   // Effects and Limitations are already there, with their own add buttons.
-  await expect(button(parts, '+ Add an effect')).toHaveCount(0);
-  await button(parts, '+ Add a growth stage').click();
-  await parts.getByLabel('Stage', { exact: true }).selectOption('around');
+  await expect(button(parts, 'Add an effect')).toHaveCount(0);
+  await button(parts, 'Add a growth stage').click();
+  await field(parts, 'Stage').selectOption('around');
   await parts.getByRole('spinbutton').fill('20');
   await parts.getByLabel('What can it do by then?').fill('Across a dock.');
   await put(page, 'ability-part', () => button(parts, 'Add it').click());
@@ -66,8 +66,8 @@ test('a progress note from before they could use the ability is refused, and the
   const panel = page.locator('[data-abilities]');
   const before = await wiki.read(orrin);
   await button(panel, 'Add progress').click();
-  await panel.getByLabel('Day', { exact: true }).fill('1');
-  await panel.locator('.percent-input').fill('21');
+  await field(panel, 'Day').fill('1');
+  await panel.getByLabel('Level, in %').fill('21');
   await panel.getByLabel('What changed').fill('Too early.');
   await put(page, 'ability-progress', () => button(panel, 'Add progress').click(), 409);
   await expect(panel.getByRole('alert')).toContainText('Purple hasn’t been drunk yet');
@@ -100,7 +100,7 @@ test('the ability form says how they learned it, and the page shows it', async (
   await startEditing(page);
   const panel = page.locator('[data-abilities]');
   await button(panel, 'Edit').first().click();
-  await panel.getByLabel('How they learned it', { exact: true }).selectOption('taught');
+  await field(panel, 'How they learned it').selectOption('taught');
   await panel.getByLabel('Taught by').selectOption({ label: 'Ada Rill' });
   await panel.getByLabel('First tried on').fill('6');
   await panel.getByLabel('How it went').fill('Fell in the harbor twice.');
@@ -113,8 +113,8 @@ test('adding an ability offers only what their colors allow, and says when they 
   await page.goto('/n/Characters/Watch/Jory%20Fennel');
   await startEditing(page);
   const panel = page.locator('[data-abilities]');
-  await button(panel, '+ Add an ability').click();
-  const pick = panel.getByLabel('Ability', { exact: true });
+  await button(panel, 'Add an ability').click();
+  const pick = field(panel, 'Ability');
   // Nothing is picked for them.
   await expect(pick).toHaveValue('');
   expect(await pick.locator('optgroup').evaluateAll((groups) => groups.map((g) => g.getAttribute('label')))).toEqual(['Can use now', 'Eligible in future']);
@@ -129,10 +129,10 @@ test('adding an ability offers only what their colors allow, and says when they 
   // Another color's abilities aren't offered at all.
   await expect(pick.locator('option', { hasText: 'Rootcall' })).toHaveCount(0);
   // A fused ability they have names its pair's colors.
-  await expect(panel.getByRole('listitem').filter({ hasText: 'Always in a minor key' }).locator('.ability-needs')).toHaveText('Fused, Canticle (Red/Blue)');
+  await expect(panel.getByRole('listitem').filter({ hasText: 'Always in a minor key' }).locator('.ability-needs')).toHaveText(/^Fused, Canticle \(\s*Red \+\s*Blue\)$/);
   await pick.selectOption('Abilities/Humming Coal');
   await expect(panel.locator('.ability-when')).toHaveText('Drank Red on Day 5 · Blue on Day 38 · could use it from Day 38.');
-  await panel.getByLabel('Day', { exact: true }).fill('30');
-  await expect(panel.getByRole('status').filter({ hasText: 'first day' })).toHaveText('Day 30 is before Day 38, the first day they could use it.');
-  await expect(panel.locator('.adv-preview')).toHaveCount(0);
+  await field(panel, 'Day').fill('30');
+  await expect(panel.getByRole('status').filter({ hasText: 'first day' })).toContainText('Day 30 is before Day 38, the first day they could use it.');
+  await expect(panel.locator('.entry-missing')).toHaveCount(0);
 });

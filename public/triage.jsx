@@ -2,8 +2,9 @@
 // everything finished or dropped. All of it is stored in the notes themselves.
 
 import { h } from 'preact';
-import { mountRoot, useAction, PageHead, preactView } from './components.js';
-import { ReviewNote, UndoBar, focusResult } from './review-controls.js';
+import { Alert, Button, Empty, LinkButton, Prose, Text } from './entis/index.js';
+import { Buttons, Entries, Entry, Html, mountRoot, useAction, PageHead, preactView, Section } from './components.js';
+import { PickFrom, ReviewNote, UndoBar, focusResult } from './review-controls.js';
 import { $, encPath, noteUrl, setPage } from './shared.js';
 import { index, readTasks, save, showFailure } from './data.js';
 import { DraftBook } from './drafts.js';
@@ -27,9 +28,8 @@ function send({ id, raw, scope, notes: expectedNotes }, action, notes, options) 
   return save('/api/task', update, { quiet: true, redraw: false, ...options });
 }
 
-/** @param {TaskItem} t */
-const noteList = (t) =>
-  t.notesHtml?.length ? `<ul class="review-notes">${t.notesHtml.map((n) => `<li>${n}</li>`).join('')}</ul>` : '';
+/** What was found out about an item so far. @param {{ of: TaskItem }} props */
+const Notes = ({ of: { notesHtml } }) => (notesHtml?.length ? <Prose className="review-notes"><ul>{notesHtml.map((n) => <li dangerouslySetInnerHTML={{ __html: n }}></li>)}</ul></Prose> : null);
 
 /** @typedef {import('./drafts.js').Draft<Target, string>} TaskDraft */
 /** @typedef {import('./navigation.js').Scope} Scope */
@@ -97,28 +97,28 @@ function TaskCard({ selection, draft, previous, next, skipped }) {
   });
 
   const bar = previous && h(UndoBar, { label: 'Reopen', message: previous.message, busy, undo: reopen });
-  if (!task) return <>{bar}<p class="message" tabindex={-1}>{from && count
-    ? <>Nothing left from this note. <a href="/pick">Pick from everything</a>.</>
-    : <>Nothing open. Every box in the vault has been dealt with. <a href="/archive">See what you finished</a>.</>}</p></>;
+  if (!task) return <>{bar}{from && count
+    ? <Empty kind="list" title="Nothing left from this note" action={<LinkButton size="sm" variant="secondary" href="/pick">Pick from everything</LinkButton>} />
+    : <Empty kind="list" title="Nothing open" action={<LinkButton size="sm" variant="secondary" href="/archive">See what you finished</LinkButton>}>Every box in the vault has been dealt with.</Empty>}</>;
   return <>{bar}
-    <article class="pick-card" aria-busy={busy}>
-      <p class="pick-source"><a href={noteUrl(task.id, task.slug)} data-note={task.id}>{task.title}{task.section && ' › ' + task.section}</a></p>
-      <div class="pick-text" dangerouslySetInnerHTML={{ __html: task.html }}></div>
-      {lapped && <p class="hub-sub">You’ve been through them all, so these are coming around again.</p>}
+    <div aria-busy={busy}><Section title="The item" hideTitle class="pick-card">
+      <Text kind="note"><a class="gu-link" href={noteUrl(task.id, task.slug)} data-note={task.id}>{task.title}{task.section && ' › ' + task.section}</a></Text>
+      <div class="gu-prose pick-text" dangerouslySetInnerHTML={{ __html: task.html }}></div>
+      {lapped && <Text kind="note">You’ve been through them all, so these are coming around again.</Text>}
       {draft && (!task.notesReadOnly || draft.dirty) ? h(ReviewNote, { id: 'pick-notes', label: 'Review notes', rows: 5, busy,
         placeholder: 'What did you find out? These stay with the item.', original: draft.initial,
         find: () => draft, edit: value => draft.update(value) })
-        : <><div data-draft={draft?.serial} dangerouslySetInnerHTML={{ __html: noteList(task) }}></div>
-          {draft?.issue && <p role="alert" class="pick-message">{draft.issue}</p>}
+        : <><div data-draft={draft?.serial}><Notes of={task} /></div>
+          {draft?.issue && <Alert tone="danger">{draft.issue}</Alert>}
           {draft
-            ? <p class="hub-sub">These review notes span multiple lines. <a href={'/edit/' + encPath(task.id)}>Edit source</a> to change them.</p>
-            : <p class="hub-sub">Marking items only works on the computer running the wiki.</p>}</>}
-      <div class="pick-actions">
-        {draft && <><button type="button" class="button-solid" disabled={busy} onClick={() => act('done')}>Mark done</button>
-          <button type="button" class="button-plain" disabled={busy} onClick={() => act('drop')}>Don’t care</button></>}
-        <button type="button" class={draft ? 'button-plain pick-skip' : 'button-plain'} data-act="skip" disabled={busy} onClick={() => act('skip')}>Another one</button>
-      </div>
-    </article></>;
+            ? <Text kind="note">These review notes span multiple lines. <a class="gu-link" href={'/edit/' + encPath(task.id)}>Edit source</a> to change them.</Text>
+            : <Text kind="note">Marking items only works on the computer running the wiki.</Text>}</>}
+      <Buttons>
+        {draft && <><Button variant="primary" disabled={busy} onClick={() => act('done')}>Mark done</Button>
+          <Button variant="secondary" disabled={busy} onClick={() => act('drop')}>Don’t care</Button></>}
+        <Button variant={draft ? 'ghost' : 'secondary'} data-act="skip" disabled={busy} onClick={() => act('skip')}>Another one</Button>
+      </Buttons>
+    </Section></div></>;
 }
 
 /** @param {Scope} scope @param {TaskItem[]} initial @returns {import('./navigation.js').View} */
@@ -132,7 +132,7 @@ export function viewPick(scope, initial) {
   let holding = false;
   let serial = 0;
   return {
-    html: '<div class="wide pick" data-picker></div>',
+    html: '<div class="sheet" data-picker></div>',
     busy: () => holding,
     cleanup: ({ leaving }) => { if (leaving) undo = null; },
     wire(root) {
@@ -146,10 +146,10 @@ export function viewPick(scope, initial) {
         if (tasks) show(tasks, keep);
         else {
           holding = false;
-          render(<p role="alert" class="message">{saved && 'Saved. '}The task list couldn’t refresh. <button type="button" data-retry>Try again</button></p>);
+          render(<Alert tone="danger" action={<Button size="sm" variant="secondary" data-retry="">Try again</Button>}>{saved && 'Saved. '}The task list couldn’t refresh.</Alert>);
         }
         scope.redrawn();
-        focusResult(host, host.querySelector('#pick-notes') ? '#pick-notes' : '.pick-undo button, .pick-source a, [data-retry], .message');
+        focusResult(host, host.querySelector('#pick-notes') ? '#pick-notes' : '.pick-undo button, .pick-card a, [data-retry], .gu-empty a');
       }
       /** @param {TaskItem[]} tasks @param {string|null} keep */
       function show(tasks, keep) {
@@ -164,15 +164,10 @@ export function viewPick(scope, initial) {
             ?? reviews.create(id, { id, raw, scope, notes }, notes.join('\n'));
         }
         render(<>
-          <header class="note-head"><h1>Random item</h1>
-            <div class="meta"><span>{count} open</span><a href="/archive">{done} done</a>
-              <a href="/archive#dont-care">{dropped} don’t care</a><a href="/open">See the whole list</a></div>
-          </header>
-          {sources.size > 1 && (<nav class="pick-from" aria-label="Pick from">
-            <a href="/pick" aria-current={!from ? 'true' : undefined}>All <small>{count}</small></a>
-            {[...sources].map(([id, source]) => (<a key={id} href={'/pick?from=' + encodeURIComponent(id)}
-              aria-current={from === id ? 'true' : undefined}>{source.title} <small>{source.count}</small></a>))}
-          </nav>)}
+          <PageHead title="Random item" meta={<><span>{count} open</span><a class="gu-link" href="/archive">{done} done</a>
+            <a class="gu-link" href="/archive#dont-care">{dropped} don’t care</a><a class="gu-link" href="/open">See the whole list</a></>} />
+          {sources.size > 1 && (<PickFrom label="Pick from" links={[{ href: '/pick', label: `All (${count})`, on: !from },
+            ...[...sources].map(([id, source]) => ({ href: '/pick?from=' + encodeURIComponent(id), label: `${source.title} (${source.count})`, on: from === id }))]} />)}
           {h(TaskCard, { key: ++serial, selection, draft, previous: undo, next, skipped })}
         </>);
       }
@@ -181,22 +176,16 @@ export function viewPick(scope, initial) {
   };
 }
 
-/** @param {{ task: TaskItem, canEdit: boolean }} props */
-function Finished({ task: t, canEdit }) {
-  const reopen = async (/** @type {Event} */ e) => {
-    const b = /** @type {HTMLButtonElement} */ (e.currentTarget);
+/** The way back to open, for an item that was finished. @param {{ task: TaskItem }} props */
+function Reopener({ task: t }) {
+  const reopen = async (/** @type {{ currentTarget: HTMLButtonElement }} */ { currentTarget: b }) => {
     if (!t.raw) return;
     b.disabled = true;
     const res = await send({ id: t.id, raw: t.raw, scope: t.scope }, 'reopen', undefined, { redraw: true, refreshOnFail: true });
     if (b.isConnected) b.disabled = false;
     if (!res.ok) showFailure(res);
   };
-  return (<li>
-    <div class="archive-text" dangerouslySetInnerHTML={{ __html: t.html }}></div>
-    {t.notesHtml?.length > 0 && <ul class="review-notes">{t.notesHtml.map((n) => <li dangerouslySetInnerHTML={{ __html: n }}></li>)}</ul>}
-    <p class="archive-foot"><a class="from" href={noteUrl(t.id, t.slug)} data-note={t.id}>{t.title}{t.section ? ` › ${t.section}` : ''}</a>
-    {canEdit && <button type="button" class="button-plain" data-reopen="" data-scope={t.scope} data-id={t.id} data-raw={t.raw} onClick={reopen}>Reopen</button>}</p>
-  </li>);
+  return <Button size="sm" variant="secondary" data-reopen="" data-scope={t.scope} data-id={t.id} data-raw={t.raw ?? undefined} onClick={reopen}>Reopen</Button>;
 }
 
 /** @param {TaskItem[]} tasks */
@@ -207,12 +196,14 @@ export function viewArchive(tasks) {
   const done = closed.filter((t) => !t.dropped);
   const dropped = closed.filter((t) => t.dropped);
   const section = (/** @type {string} */ id, /** @type {string} */ title, /** @type {TaskItem[]} */ list, /** @type {string} */ empty) =>
-    (<section class="hub-section" id={id}><h2 class="hub-h">{title} <small>{list.length}</small></h2>{list.length
-      ? <ul class="archive-list">{list.map((t) => <Finished task={t} canEdit={canEdit} />)}</ul>
-      : <p class="none">{empty}</p>}</section>);
-  return preactView('wide pick', <>
-    <PageHead title="Finished" meta={<><a href="/pick">Pick another</a><a href="/open">See what’s open</a></>} />
-    <nav class="section-jumps" aria-label="Jump to"><span>Jump to</span><a href="#done">Done ({done.length})</a><a href="#dont-care">Don’t care ({dropped.length})</a></nav>
+    (<Section id={id} title={title} lead={list.length || undefined}>{list.length
+      ? (<Entries label={title} class="archive-list">{list.map((t) => (<Entry key={t.id + t.scope} title={<Html html={t.html} />}
+        text={<a class="gu-link" href={noteUrl(t.id, t.slug)} data-note={t.id}>{t.title}{t.section ? ` › ${t.section}` : ''}</a>} actions={canEdit && <Reopener task={t} />}>
+        {t.notesHtml?.length > 0 && <Notes of={t} />}</Entry>))}</Entries>)
+      : <Text kind="note">{empty}</Text>}</Section>);
+  return preactView('', <>
+    <PageHead title="Finished" meta={<><a class="gu-link" href="/pick">Pick another</a><a class="gu-link" href="/open">See what’s open</a></>} />
+    <PickFrom label="Jump to" links={[{ href: '#done', label: `Done (${done.length})` }, { href: '#dont-care', label: `Don’t care (${dropped.length})` }]} />
     {section('done', 'Done', done, 'Nothing marked done yet.')}
     {section('dont-care', 'Don’t care', dropped, 'Nothing set aside as don’t care.')}
   </>);

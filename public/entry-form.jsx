@@ -1,7 +1,9 @@
 // Both character panels offer one form at a time. Reconcile its *placement*
 // with today's list, but always send the target captured when Edit was clicked.
-import { useAction } from './components.js';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { Alert, Button, Checkbox, ConfirmPopover, Fieldset, TextField } from './entis/index.js';
+import { useAction } from './components.js';
+import { focusHeading } from './position.js';
 
 /** @typedef {import('../lib/types.js').EntryTarget} EntryTarget */
 
@@ -18,7 +20,7 @@ export function useEntryPanel(book, id, rows) {
   const editing = matches.length === 1 ? matches[0] : null;
 
   // Only local transitions move focus. Restored drafts defer to position.js.
-  const panel = useRef(/** @type {HTMLElement|null} */ (null));
+  const panel = useRef(/** @type {HTMLDivElement | null} */ (null));
   const opening = useRef(false);
   const previous = useRef(session);
   const returnLine = useRef(/** @type {number|undefined} */ (undefined));
@@ -33,9 +35,10 @@ export function useEntryPanel(book, id, rows) {
       }
     } else if (previous.current && !session && document.activeElement === document.body) {
       const selector = returnLine.current !== undefined ? '[data-entry-edit="' + returnLine.current + '"]'
-        : previous.current.target ? '.panel-head' : '.bullet-add';
-      const button = panel.current?.querySelector(selector) ?? panel.current?.querySelector('.panel-head');
+        : previous.current.target ? null : '.entry-add button';
+      const button = selector && panel.current?.querySelector(selector);
       if (button instanceof HTMLElement) button.focus();
+      else focusHeading(panel.current);
     }
     returnLine.current = editing?.line;
     previous.current = session;
@@ -92,21 +95,53 @@ export function useEntryForm(session, done) {
 /** The file a form writes to, as it's named on disk. @param {string} note */
 export const fileName = (note) => `${note.split('/').pop()}.md`;
 
-/** What a form is for, whether it's been typed in, and the line it started from.
- * @param {{session:import('./drafts.js').DraftState, title:string, was?:string}} props */
-export function EntryHead({ session, title, was }) {
-  return <>
-    <div class="adv-form-head"><strong>{title}</strong><span>{session.dirty ? 'Unsaved changes' : was ? 'No changes' : ''}</span></div>
-    {was && <p class="adv-was">Was <code>{was}</code></p>}
-  </>;
+/** @param {Event} e */
+export const valueOf = (e) => /** @type {HTMLInputElement} */ (e.currentTarget).value;
+
+/**
+ * The box every form on a character's or an ability's page sits in: what it's for, its fields,
+ * what went wrong, and the way to save it or close it.
+ * @param {{ label: string, title: string, session: import('./drafts.js').DraftState, was?: string, refused: string,
+ *   form: Pick<ReturnType<typeof useEntryForm>, 'busy' | 'close' | 'onKeyDown'>, send: (e: Event) => unknown,
+ *   sendLabel: string, ready: boolean, missing?: string | false, children: import('preact').ComponentChildren }} props
+ *   was      the line it started from
+ *   refused  what to say above the server's reasons
+ *   missing  what's still needed before it can be saved
+ */
+export function EntryBox({ label, title, session, was, refused, form, send, sendLabel, ready, missing, children }) {
+  const { busy, close, onKeyDown } = form;
+  return (<form aria-label={label} class="entry-form" data-draft={session.serial} inert={busy} aria-busy={busy}
+    aria-describedby={session.issue ? 'issue-' + session.serial : undefined} onSubmit={send} onKeyDown={onKeyDown}>
+    <Fieldset variant="box" legend={title} hint={<>{was && <>Was <code>{was}</code>. </>}{session.dirty ? 'Unsaved changes' : was ? 'No changes' : `Saves to ${fileName(session.note)}`}</>}
+      actions={<><Button type="submit" variant="primary" size="sm" disabled={!ready || busy}>{session.pending ? 'Saving…' : sendLabel}</Button>
+        <Button variant="ghost" size="sm" onClick={close}>Cancel</Button></>}>
+      {children}
+      <EntryFeedback session={session} title={refused} />
+      {missing && <p class="entry-missing">{missing}</p>}
+    </Fieldset>
+  </form>);
 }
+
+/** A day in the story, and whether it's only roughly then.
+ * @param {{ label?: string, roughly?: string, day: string, approx: boolean, optional?: boolean, placeholder?: string, set: (change: { day?: string, approx?: boolean }) => void, children?: import('preact').ComponentChildren }} props */
+export const DayFields = ({ label = 'Day', roughly = 'Roughly', day, approx, optional, placeholder, set, children }) => (<div class="entry-row">
+  <TextField label={label} type="number" min="0" step="1" inputMode="numeric" className="short" required={!optional} placeholder={placeholder} value={day}
+    onChange={(/** @type {Event} */ e) => set({ day: valueOf(e) })} />
+  <Checkbox label={roughly} checked={approx} disabled={optional && day === ''} onChange={(/** @type {Event} */ e) => set({ approx: /** @type {HTMLInputElement} */ (e.currentTarget).checked })} />
+  {children}</div>);
+
+/** Delete for one entry. With notes under it, those go too, so it asks first.
+ * @param {{ ask: string | false | null | undefined | 0, onDelete: () => unknown }} props */
+export const DeleteButton = ({ ask, onDelete }) => (ask
+  ? <ConfirmPopover label="Delete" variant="ghost" title={ask} confirmLabel="Delete it" onConfirm={onDelete} />
+  : <Button size="sm" variant="ghost" onClick={onDelete}>Delete</Button>);
 
 /** @param {{session:import('./drafts.js').DraftState, title:string}} props */
 export function EntryFeedback({ session, title }) {
   const problems = session.failure?.problems;
   if (!session.issue && !problems?.length) return null;
-  return (<div class="adv-refused" id={'issue-' + session.serial} role="alert">
-    {problems?.length ? <><strong>{title}</strong><ul>{problems.map(p => <li>{p}</li>)}</ul></>
-      : session.issue.startsWith('Not saved. ') ? <><strong>Not saved.</strong> {session.issue.slice(11)}</> : session.issue}
-  </div>);
+  return (<Alert tone="danger" id={'issue-' + session.serial}
+    title={problems?.length ? title : session.issue.startsWith('Not saved. ') ? 'Not saved.' : undefined}>
+    {problems?.length ? <ul>{problems.map(p => <li>{p}</li>)}</ul> : session.issue.replace(/^Not saved\. /, '')}
+  </Alert>);
 }

@@ -1,5 +1,7 @@
 // The card that appears when you hover over a link.
-import { $, esc } from './shared.js';
+import { render } from 'preact';
+import { Card, Prose, Text } from './entis/index.js';
+import { $ } from './shared.js';
 import { loadNote } from './data.js';
 import { decode } from './navigation.js';
 
@@ -41,14 +43,13 @@ function previewBody(note, slug) {
     nodes = [...root.children].slice(0, 4);
   }
   const box = document.createElement('div');
-  box.className = 'prose';
   for (const node of nodes) {
     const copy = /** @type {Element} */ (node.cloneNode(true));
     copy.removeAttribute('id');
     copy.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
     box.append(copy);
   }
-  return box;
+  return box.innerHTML;
 }
 
 /** @param {HTMLAnchorElement} anchor */
@@ -68,11 +69,18 @@ function placePreview(anchor) {
   preview.classList.toggle('clipped', preview.scrollHeight > preview.clientHeight);
 }
 
+/** @param {{ title: string, facts: string, body?: string }} card */
+function draw({ title, facts, body }) {
+  // What was there is cleared first, so a new card never keeps the last one's place in a long note.
+  render(null, preview);
+  render(<Card title={title} headingLevel={2}>{facts && <Text kind="note">{facts}</Text>}{body && <Prose><div dangerouslySetInnerHTML={{ __html: body }}></div></Prose>}</Card>, preview);
+}
+
 /** @param {HTMLAnchorElement} anchor */
 function showWorldPreview(anchor) {
   const card = comboPreview(anchor);
   if (!card) return;
-  preview.innerHTML = `<div class="preview-title">${esc(card.title)}</div><div class="preview-facts">${esc(card.facts)}</div><div class="prose">${card.body}</div>`;
+  draw(card);
   preview.hidden = false;
   placePreview(anchor);
 }
@@ -90,29 +98,13 @@ async function showPreview(anchor) {
   const slug = anchor.dataset.slug || (anchor.hash ? decode(anchor.hash.slice(1)) : null);
   const res = await loadNote(id);
   if (request !== generation || !anchor.isConnected || blocked()) return;
-  preview.innerHTML = '';
-  if (!res.ok) {
-    const title = document.createElement('div');
-    title.className = 'preview-title';
-    title.textContent = id;
-    const msg = document.createElement('div');
-    msg.className = 'preview-facts';
-    msg.textContent = 'Not written yet.';
-    preview.append(title, msg);
-  } else {
+  if (!res.ok) draw({ title: id, facts: 'Not written yet.' });
+  else {
     const note = res.body;
-    const title = document.createElement('div');
-    title.className = 'preview-title';
-    title.textContent = note.title;
-    const facts = document.createElement('div');
-    facts.className = 'preview-facts';
-    facts.textContent = [note.type, ...note.propsView
+    draw({ title: note.title, body: previewBody(note, slug), facts: [note.type, ...note.propsView
       .filter((p) => !['type', 'status', 'group'].includes(p.key.toLowerCase()) && !p.key.toLowerCase().includes('note'))
       .slice(0, 3)
-      .map((p) => p.items.map((i) => i.text).join(', '))].filter(Boolean).join(' · ');
-    preview.append(title);
-    if (facts.textContent) preview.append(facts);
-    preview.append(previewBody(note, slug));
+      .map((p) => p.items.map((i) => i.text).join(', '))].filter(Boolean).join(' · ') });
   }
   preview.hidden = false;
   placePreview(anchor);
@@ -127,7 +119,7 @@ export function hidePreview() {
 /** @param {Event} e */
 function linkFrom(e) {
   const a = e.target instanceof Element && e.target.closest('a[data-note], a[data-combo], a[data-color]');
-  return a instanceof HTMLAnchorElement && !a.closest('.preview') ? a : null;
+  return a instanceof HTMLAnchorElement && !a.closest('#preview') ? a : null;
 }
 /** @param {HTMLAnchorElement} a */
 function schedule(a) {
@@ -149,12 +141,15 @@ document.addEventListener('dragstart', hidePreview);
 // Scrolling slides links under a still mouse, which reads as hovering them. So a
 // scroll closes the preview, and none opens until the mouse itself moves again.
 let scrollHush = false;
-addEventListener('scroll', () => {
+let lastX = 0;
+let lastY = 0;
+addEventListener('scroll', (e) => {
+  // A list scrolling somewhere else, like the sidebar going to this note, moves nothing under the mouse.
+  const list = e.target instanceof Element && e.target !== document.scrollingElement ? e.target : null;
+  if (list && !list.contains(previewFor) && !list.contains(document.elementFromPoint(lastX, lastY))) return;
   scrollHush = true;
   hidePreview();
 }, { capture: true, passive: true });
-let lastX = 0;
-let lastY = 0;
 document.addEventListener('pointermove', (e) => {
   // Browsers also send a "move" when a scroll ends, with the mouse in the same spot.
   const moved = e.clientX !== lastX || e.clientY !== lastY;
@@ -185,7 +180,7 @@ document.addEventListener('pointerout', (e) => {
 document.addEventListener('focusin', (e) => {
   if (e.target instanceof Node && preview.contains(e.target)) return;
   const a = linkFrom(e);
-  if (a && !a.closest('#sidebar') && a.matches(':focus-visible')) {
+  if (a && !a.closest('.gu-app__side') && a.matches(':focus-visible')) {
     schedule(a);
   } else if (!a) hidePreview();
 });
