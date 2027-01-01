@@ -249,7 +249,8 @@ main {
   min-height: clamp(12rem, 21vw, 17rem); border-radius: var(--r-xl) var(--r-xl) var(--r-xl) 0; overflow: clip; forced-color-adjust: none;
 }
 .slab .slab-title {
-  position: relative; margin: 0; padding: .85rem 2.25rem 0 0; max-width: calc(100% - var(--cut));
+  /* The lines are set tight and the color block cuts off what hangs below it, like the tail of a y. */
+  position: relative; margin: 0; padding: .85rem 2.25rem .16em 0; max-width: calc(100% - var(--cut));
   background: var(--cut-bg, var(--bg)); color: var(--fg); border-start-end-radius: var(--cut);
 }
 .slab-title::before, .slab-title::after {
