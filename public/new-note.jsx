@@ -231,6 +231,10 @@ function NewNote({ scope, params }) {
   const [session, setSession] = useState(() => forms.find(KEY) ?? forms.create(KEY, null, asked(params)));
   const { draft, busy, set, submit } = useEntryForm(session, () => {});
   const form = useRef(/** @type {HTMLFormElement | null} */ (null));
+  // The usual folder is nearly always right, so it's only asked about when it isn't.
+  const [moving, setMoving] = useState(draft.folder === NEW_FOLDER);
+  const folderField = useRef(/** @type {HTMLSelectElement | null} */ (null));
+  useLayoutEffect(() => { if (moving) folderField.current?.focus(); }, [moving]);
   useLayoutEffect(() => {
     const first = form.current?.querySelector(draft.kind === UNPICKED ? '[name="kind"]' : draft.name ? 'textarea' : '[data-name]');
     if (first instanceof HTMLElement) first.focus({ preventScroll: true });
@@ -350,18 +354,18 @@ function NewNote({ scope, params }) {
         {details.map(({ key, list }) => (<label key={key} class="new-field">{key} <input type="text" value={draft.props[key] ?? ''} placeholder={list ? 'Separate with commas' : ''}
           onInput={(/** @type {Event} */ e) => set({ props: { ...draft.props, [key]: valueOf(e) } })} /></label>))}
       </fieldset>)}
-      <div class="new-folder">
-        <label class="new-field">Folder <select value={draft.folder ?? usual} onChange={(/** @type {Event} */ e) => set({ folder: valueOf(e) })}>
+      {moving && (<div class="new-folder">
+        <label class="new-field">Folder <select ref={folderField} value={draft.folder ?? usual} onChange={(/** @type {Event} */ e) => set({ folder: valueOf(e) })}>
           <option value="">Top of the vault</option>
           {listed.map((f) => <option key={f} value={f}>{f}{isNew(f) ? ' (new folder)' : ''}</option>)}
           <option value={NEW_FOLDER}>New folder…</option>
         </select></label>
         {draft.folder === NEW_FOLDER && <label class="new-field">Its name <input type="text" value={draft.newFolder} onInput={(/** @type {Event} */ e) => set({ newFolder: valueOf(e) })} /></label>}
-      </div>
+      </div>)}
       {h(EntryFeedback, { session, title: 'Not saved. That would start them out breaking the ladder.' })}
       {problem && <p class="new-hint is-problem" role="status">{problem}</p>}
       <p class="new-hint">{picked && name && !twin ? <>Makes <code>{folder ? `${folder}/` : ''}{name}.md</code>{isNew(folder) ? ' in a new folder' : ''}</>
-        : !picked ? 'Pick what you’re adding to start.' : 'Give it a name and it’s ready. You can fill in the rest later.'}</p>
+        : !picked ? 'Pick what you’re adding to start.' : 'Give it a name and it’s ready. You can fill in the rest later.'}{picked && !moving && <> <button type="button" class="link-button" onClick={() => setMoving(true)}>Change folder</button></>}</p>
       <div class="new-actions">
         <button type="submit" class="button-solid" disabled={!ready || busy}>{session.pending ? 'Creating…' : `Create ${what}`}</button>
         <a class="button-link" href={back}>Cancel</a>

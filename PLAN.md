@@ -11,14 +11,13 @@ What’s next for Lore Ledger, in order. Finished work is in [features/completed
 
 ### 1. Quick fixes
 
-- [ ] **Catch more contradictions on the ladder.** A color’s level never goes down. Flag these in `advancementProblems` (`lib/ladder.js`), which today lets them all through:
+- [ ] **Catch more contradictions on the ladder.** A color’s level never goes down. Flag these in `advancementProblems`, which today lets them all through:
   - a level lower than one already reached, such as 60% and then 10%
   - a level under the soft cap (about 85%) after reaching it
   - a level over 85% with no soft cap written by then
   - the same milestone twice: a color’s soft cap, starting or finishing a consolidation, managing all six systems, or building the tri-color system
 
-  The same level twice is fine. Give one mistake one warning. Forms will refuse these too, because they use the same check, and notes that already have one will show up under Needs fixing. Check that the practice wiki and the generated benchmark notes don’t break the new rules. Update “How advancement gets read” in the README.
-- [ ] **Fix the color letters in the README.** “Giving a character colors” says `R, O, Y, G, B, V`. The last one is P now.
+  The same level twice is fine. Give one mistake one warning. The check is now in `climbProblems` (`public/ladder-rules.js`), which the milestone form also uses to decide what to offer. Forms will refuse these too, because they use the same check, and notes that already have one will show up under Needs fixing. Check that the practice wiki and the generated benchmark notes don’t break the new rules. Update “How advancement gets read” in the README.
 
 ### 2. Drafts that survive a reload or crash
 

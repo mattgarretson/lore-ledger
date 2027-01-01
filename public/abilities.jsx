@@ -7,7 +7,7 @@ import { EntryFeedback, EntryHead, useEntryForm, useEntryPanel } from './entry-f
 import { save, showFailure } from './data.js';
 import { noteUrl } from './shared.js';
 import { eventAnchors } from './calendar.js';
-import { useEditing } from './edit-mode.js';
+import { useAskedToAdd, useEditing } from './edit-mode.js';
 import { AbilitySummary, GrowthNow, HowLearned, LearnedAt, ProgressForm, ProgressList, progressFields, progressForms } from './ability-parts.js';
 
 /** @typedef {import('../lib/types.js').Person} Person */
@@ -201,6 +201,14 @@ export function AbilitiesPanel({ id, world, calendar, anchor }) {
   const [progressHeld, setProgress] = useState(() => progressForms.find(id));
   const progress = progressHeld?.open ? progressHeld : undefined;
   const editMode = useEditing(id);
+  useAskedToAdd(id, 'ability', () => {
+    const field = panel.current?.querySelector('form select, form input');
+    const first = panel.current?.querySelector('.new-link');
+    if (field instanceof HTMLElement) field.focus();
+    // With no ability notes at all there's nothing to pick, so it goes straight to writing one.
+    else if (!magic?.abilities.length && first instanceof HTMLElement) first.click();
+    else start(null, fields(null));
+  });
   useEffect(() => {
     const day = offered && panel.current?.querySelector('form input[type="number"]');
     if (day instanceof HTMLElement) day.focus();
@@ -227,8 +235,9 @@ export function AbilitiesPanel({ id, world, calendar, anchor }) {
   const lost = progress && (!progressAt || changed);
   const lostAbility = lost && magic.abilities.find((x) => x.id === progress?.target?.id);
   // Nothing to show and nothing to add: leave the page as it was.
-  if (!anchor && !busy && !list.length && !person.extra.abilities && !editMode) return null;
-  // Reading shows just what they can do. Edit mode adds what each one needs and its buttons.
+  if (!anchor && !busy && !list.length && !person.extra.abilities && !world.canEdit) return null;
+  // Reading shows just what they can do. Edit mode adds what each one needs and its buttons. One
+  // more can be added either way.
   const reading = !editMode && !session && !progress;
   const anchors = eventAnchors('ability', list);
   /** @param {PersonAbility} a */
@@ -314,7 +323,7 @@ export function AbilitiesPanel({ id, world, calendar, anchor }) {
         )
         : (!reading || !person.extra.abilities) && <p class="none">No abilities yet.</p>}
       {person.extra.abilities && <div class="adv-extra" dangerouslySetInnerHTML={{ __html: person.extra.abilities }}></div>}
-      {(editMode || session) && (magic.abilities.length || (session && !session.target)
+      {(world.canEdit || session) && (magic.abilities.length || (session && !session.target)
         ? (session && !session.target)
           ? form
           : !busy && <button type="button" class="bullet-add" onClick={() => start(null, fields(null))}>+ Add an ability</button>

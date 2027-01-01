@@ -380,6 +380,9 @@ async function readDay(day, signal) {
   return { view: body, magic: world.magic, calendar: index.calendar };
 }
 
+/** How long after the last key a typed day counts as finished, so 106 isn't Day 1, then Day 10. */
+const TYPING = 700;
+
 /** @param {{ initial:Snapshot, scope:Scope, interaction:Interaction }} props */
 function DayPage({ initial, scope, interaction }) {
   const [day, setDay] = useState(initial.view.day);
@@ -418,7 +421,20 @@ function DayPage({ initial, scope, interaction }) {
   const span = spanOf(view.days, day);
   const earlier = view.days.filter((d) => d < day).at(-1);
   const later = view.days.find((d) => d > day);
-  const pick = (/** @type {number} */ d) => setDay(Math.max(0, Math.round(d)));
+  // What's in the box while it's being typed. The page stays on the last day picked until then.
+  const [typed, setTyped] = useState(/** @type {string|null} */ (null));
+  const typing = useRef(/** @type {ReturnType<typeof setTimeout>|undefined} */ (undefined));
+  useLayoutEffect(() => () => clearTimeout(typing.current), []);
+  const pick = (/** @type {number} */ d) => {
+    clearTimeout(typing.current);
+    setTyped(null);
+    setDay(Math.max(0, Math.round(d)));
+  };
+  /** Go to the day in the box. An empty box is someone about to type a new day, not Day 0. @param {string} text */
+  const finish = (text) => {
+    const n = Number(text);
+    if (text.trim() !== '' && Number.isSafeInteger(n) && n >= 0) pick(n);
+  };
 
   return <>
     <header class="note-head">
@@ -427,12 +443,20 @@ function DayPage({ initial, scope, interaction }) {
       {failed && <p role="alert" class="message">The wiki couldn’t load this day, so the cards below are for Day {view.day}. <button type="button" class="button-plain" onClick={() => { field.current?.focus(); retry(n => n + 1); }}>Try this day again</button></p>}
     </header>
     <div class="day-picker">
-      <label>Day <input ref={field} type="number" min="0" step="1" value={day}
+      <label>Day <input ref={field} type="number" min="0" step="1" value={typed ?? day}
         onInput={(/** @type {InputEvent} */ e) => {
-          const typed = /** @type {HTMLInputElement} */ (e.currentTarget).value;
-          // An empty box is someone about to type a new day, not Day 0.
-          const n = Number(typed);
-          if (typed.trim() !== '' && Number.isSafeInteger(n) && n >= 0) pick(n);
+          const text = /** @type {HTMLInputElement} */ (e.currentTarget).value;
+          // The box's own arrows step a day at a time, and there's nothing to wait for.
+          if (!e.inputType) return finish(text);
+          setTyped(text);
+          clearTimeout(typing.current);
+          typing.current = setTimeout(() => finish(text), TYPING);
+        }}
+        onKeyDown={(/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter') finish(/** @type {HTMLInputElement} */ (e.currentTarget).value); }}
+        onBlur={(/** @type {FocusEvent} */ e) => {
+          if (typed === null) return;
+          finish(/** @type {HTMLInputElement} */ (e.currentTarget).value);
+          setTyped(null);
         }} /></label>
       <input type="range" min={span.from} max={span.to} step="1" value={day} aria-label="Day"
         onInput={(/** @type {InputEvent} */ e) => pick(Number(/** @type {HTMLInputElement} */ (e.currentTarget).value))} />

@@ -13,11 +13,13 @@ const change = (page, route, target, code) => put(page, route, () => target.clic
 const version = page => skills(page).getByLabel('Their own version', { exact: false });
 /** @param {import('@playwright/test').Page} page */
 const commentary = page => climb(page).getByLabel('Note, if any');
-/** @param {import('@playwright/test').Locator} panel @param {string} kind @param {string} color @param {string} day */
-const choose = async (panel, kind, color, day) => {
+/** What a list in the form offers. With one choice it's plain words, not a list. @param {import('@playwright/test').Locator} field */
+const offers = field => field.evaluate(el => el instanceof HTMLSelectElement ? [...el.options].map(o => o.text) : [el.textContent]);
+/** Fill in someone's first drink, which is the only thing that can be added. @param {import('@playwright/test').Locator} panel @param {string} color @param {string} day */
+const firstDrink = async (panel, color, day) => {
   await panel.getByLabel('Day', { exact: true }).fill(day);
-  await panel.getByLabel('What happened').selectOption(kind);
-  await panel.getByLabel('Color', { exact: true }).selectOption(color);
+  await expect(panel.getByLabel('What happened')).toHaveText('First drink');
+  await expect(panel.getByLabel('Color', { exact: true })).toHaveText(color);
 };
 
 test('plan membership and swap persist, but a drunk color cannot be removed', async ({ page, wiki }) => {
@@ -45,13 +47,15 @@ test('milestone refusal retains input, then add and delete update the derived st
   const panel = climb(page);
   const before = await wiki.read(plan);
   await button(panel, '+ Add a milestone').click();
-  await choose(panel, 'drank', 'Yellow', '40');
+  await firstDrink(panel, 'Orange', '40');
   await commentary(page).fill('Below the tower.');
+  // Their plan changes on another device while the form is open, so what it offers is out of date.
+  await wiki.outside(plan, text => text.replace('Orange, Yellow', 'Yellow, Orange'));
   await change(page, 'milestone', button(panel, 'Add milestone'), 409);
   await expect(panel.getByRole('alert')).toContainText(/Colors/);
   await expect(commentary(page)).toHaveValue('Below the tower.');
-  expect(await wiki.read(plan)).toBe(before);
-  await panel.getByLabel('Color', { exact: true }).selectOption('Orange');
+  expect(await wiki.read(plan)).toBe(before.replace('Orange, Yellow', 'Yellow, Orange'));
+  await wiki.outside(plan, () => before);
   await change(page, 'milestone', button(panel, 'Add milestone'));
   await expect(entry(panel, 'Drank Orange.')).toBeVisible();
   expect(await wiki.read(plan)).toContain('- Day 40: Drank Orange. Below the tower.');
@@ -152,7 +156,7 @@ test('the status card shows where someone stands, and follows a saved milestone'
   await expect(mine).toContainText('Drink the second color');
   await expect(mine.getByRole('listitem').filter({ hasText: 'Canticle' })).toContainText('seasoning, led by Red');
   await expect(entry(skills(page), 'Wicklight')).toContainText('Day 30');
-  await expect(skills(page).getByRole('button')).toHaveCount(0);
+  await expect(skills(page).getByRole('button')).toHaveText(['+ Add an ability']);
   await expect(mine).toContainText('Biggest shot A color at soft cap');
   // Her own words come first, then her standing, abilities and milestones.
   const tops = await page.locator('.prose, .status-card, [data-abilities], [data-advancement]')
@@ -171,7 +175,7 @@ test('the status card shows where someone stands, and follows a saved milestone'
   await expect(theirs).toContainText('Planned');
   const panel = climb(page);
   await button(panel, '+ Add a milestone').click();
-  await choose(panel, 'drank', 'Orange', '40');
+  await firstDrink(panel, 'Orange', '40');
   await change(page, 'milestone', button(panel, 'Add milestone'));
   await expect(theirs.getByRole('img', { name: 'Step 1 of 10' })).toBeVisible();
   await expect(theirs.getByRole('listitem').filter({ hasText: 'Yellow' })).toContainText('not yet');
@@ -270,7 +274,7 @@ test('one Advancement list tags step changes, keeps notes under rows, below the 
   await expect(panel.getByRole('heading', { name: /^Advancement/ })).toBeInViewport();
 });
 
-test('a character page reads clean until Edit, which lasts through a save but not a new visit', async ({ page, wiki }) => {
+test('a character page reads clean until Edit, which lasts through a save and leaving the page', async ({ page, wiki }) => {
   await wiki.outside(plan, text => text.replace('cannot see through.', 'cannot see through.\n\n- Keeps a spare pane.'));
   await page.goto('/n/' + plan);
   const toggle = page.locator('[data-edit-mode]');
@@ -278,21 +282,107 @@ test('a character page reads clean until Edit, which lasts through a save but no
   await expect(toggle).toHaveText('Edit character');
   await expect(page.locator('li[data-text="Keeps a spare pane."]')).toBeVisible();
   await expect(button(page, '+ Add a bullet')).toBeHidden();
-  await expect(button(panel, '+ Add a milestone')).toHaveCount(0);
+  // Adding is the one thing that never waits for edit mode.
+  await expect(button(panel, '+ Add a milestone')).toBeVisible();
+  await expect(button(skills(page), '+ Add an ability')).toBeVisible();
   await expect(page.locator('[data-set-color]')).toHaveCount(0);
   await startEditing(page);
   await expect(toggle).toHaveText('Done editing');
   await expect(button(page, '+ Add a bullet')).toBeVisible();
   await expect(page.locator('[data-set-color]')).not.toHaveCount(0);
   await button(panel, '+ Add a milestone').click();
-  await choose(panel, 'drank', 'Orange', '40');
+  await firstDrink(panel, 'Orange', '40');
   await change(page, 'milestone', button(panel, 'Add milestone'));
   await expect(entry(panel, 'Drank Orange.')).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await expect(button(panel, '+ Add a milestone')).toBeVisible();
+  // Off to another note and back, by link and by the browser's Back.
+  await page.locator('.prose').getByRole('link', { name: 'Nilo Quill' }).click();
+  await expect(page.locator('main h1')).toHaveText('Nilo Quill');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await page.goBack();
+  await expect(page.locator('main h1')).toHaveText('Pella Rush');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(entry(panel, 'Drank Orange.'), 'Delete')).toBeVisible();
+  await button(page, 'Done editing').click();
+  await page.goBack();
+  await page.goForward();
+  await expect(page.locator('main h1')).toHaveText('Pella Rush');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await startEditing(page);
   await page.reload();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  await expect(button(panel, '+ Add a milestone')).toHaveCount(0);
+});
+
+test('the form offers only what can happen next, from a button by the name, without edit mode', async ({ page, wiki }) => {
+  await page.goto('/n/' + plan);
+  const panel = climb(page);
+  const form = panel.getByRole('form', { name: 'Milestone entry' });
+  await button(page, 'New milestone').click();
+  await expect(panel.getByLabel('Day', { exact: true })).toBeFocused();
+  await expect(button(form, 'Add milestone')).toBeInViewport();
+  await firstDrink(panel, 'Orange', '40');
+  await change(page, 'milestone', button(form, 'Add milestone'));
+  expect(await wiki.read(plan)).toContain('- Day 40: Drank Orange.');
+  await expect(page.locator('[data-edit-mode]')).toHaveAttribute('aria-pressed', 'false');
+  await expect(button(entry(panel, 'Drank Orange.'), 'Edit')).toHaveCount(0);
+
+  await button(panel, '+ Add a milestone').click();
+  const what = form.getByLabel('What happened');
+  expect(await offers(what)).toEqual(['Reached a soft cap', 'Rough power level']);
+  await expect(what).toHaveValue('soft cap');
+  await panel.getByLabel('Day', { exact: true }).fill('60');
+  await change(page, 'milestone', button(form, 'Add milestone'));
+  await button(panel, '+ Add a milestone').click();
+  expect(await offers(what)).toEqual(['First drink of a second color', 'Rough power level']);
+  await expect(form.getByLabel('Color', { exact: true })).toHaveText('Yellow');
+  // An earlier day: the second drink can't be that early, and the form says why before Save does.
+  await panel.getByLabel('Day', { exact: true }).fill('50');
+  await expect(form.getByRole('status')).toContainText('Yellow is drunk before Orange reached its soft cap');
+  await what.selectOption('level');
+  await expect(form.getByRole('status')).toHaveCount(0);
+  await form.getByLabel('Around').fill('35');
+  await change(page, 'milestone', button(form, 'Add milestone'));
+  expect(await wiki.read(plan)).toMatch(/Day 40: Drank Orange\.\n- Day 50: Orange around 35%\.\n- Day 60: Orange at soft cap\./);
+});
+
+test('New ability opens its form without edit mode, and comes back to an open one', async ({ page, wiki }) => {
+  await page.goto('/n/' + mira);
+  const pick = skills(page).getByLabel('Ability', { exact: true });
+  await button(page, 'New ability').click();
+  await expect(pick).toBeFocused();
+  await pick.selectOption('Abilities/Undertone');
+  await button(page, 'New ability').click();
+  await expect(pick).toBeFocused();
+  await expect(pick).toHaveValue('Abilities/Undertone');
+  await change(page, 'ability', button(skills(page), 'Add ability'));
+  expect(await wiki.read(mira)).toContain('[[Undertone]]');
+  expect(await wiki.history()).toHaveLength(1);
+});
+
+test('with no colors planned, New milestone goes to picking them', async ({ page, wiki }) => {
+  const nilo = 'Characters/Watch/Nilo Quill';
+  await page.goto('/n/' + nilo);
+  await button(page, 'New milestone').click();
+  const red = button(page.locator('.card-plan'), 'Red');
+  await expect(red).toBeFocused();
+  await change(page, 'colors', red);
+  await button(page, 'New milestone').click();
+  await firstDrink(climb(page), 'Red', '3');
+  await change(page, 'milestone', button(climb(page), 'Add milestone'));
+  expect(await wiki.read(nilo)).toContain('- Day 3: Drank Red.');
+});
+
+test('a milestone being changed keeps its own choice after another save, and says nothing is wrong', async ({ page }) => {
+  await page.goto('/n/' + mira);
+  await startEditing(page);
+  await button(entry(climb(page), 'Drank Red.'), 'Edit').click();
+  await change(page, 'colors', button(page, 'Green'));
+  await climb(page).getByLabel('Day', { exact: true }).fill('11');
+  // Longer than the form waits for a typed day.
+  await page.waitForTimeout(700);
+  await expect(climb(page).getByLabel('What happened')).toHaveText('First drink');
+  await expect(climb(page).getByRole('form').getByRole('status')).toHaveCount(0);
 });
 
 test('Done editing closes an untouched form but keeps typed input open', async ({ page, wiki }) => {

@@ -47,7 +47,7 @@ test.describe('color names with a space', () => {
     await button(page.locator('.filter'), 'Red Gold').last().click();
     await expect(page.locator('.triple-list > li:visible')).toHaveCount(10);
     await page.goto('/cast');
-    await expect(page.locator('.cast-key')).toContainText('Red G');
+    await expect(page.locator('.cast-roster [data-set-color="Red Gold"] .cast-initial').first()).toHaveText('Red G');
   });
 });
 

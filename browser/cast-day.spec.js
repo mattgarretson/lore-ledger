@@ -215,3 +215,41 @@ test.describe('on a phone', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 });
+
+test('a day being typed isn’t shown until it’s finished, and Enter or the arrows don’t wait', async ({ page }) => {
+  await page.goto('/day/50');
+  const field = page.getByRole('spinbutton');
+  await expect(page.locator('main h1')).toHaveText('Day 50');
+  await page.evaluate(() => {
+    const seen = /** @type {string[]} */ ([]);
+    Object.assign(window, { seen });
+    const note = () => { const now = document.querySelector('main h1')?.textContent ?? ''; if (seen.at(-1) !== now) seen.push(now); };
+    note();
+    new MutationObserver(note).observe(document.querySelector('main') ?? document.body, { subtree: true, childList: true, characterData: true });
+  });
+  await field.press('ControlOrMeta+a');
+  await field.pressSequentially('106', { delay: 150 });
+  await expect(page).toHaveURL(/day\/106$/);
+  await field.press('ArrowUp');
+  await expect(page.locator('main h1')).toHaveText('Day 107', { timeout: 500 });
+  await field.press('ControlOrMeta+a');
+  await field.pressSequentially('77');
+  await field.press('Enter');
+  await expect(page.locator('main h1')).toHaveText('Day 77', { timeout: 500 });
+  await field.fill('');
+  await field.blur();
+  await expect(field).toHaveValue('77');
+  expect(await page.evaluate(() => Reflect.get(window, 'seen'))).toEqual(['Day 50', 'Day 106', 'Day 107', 'Day 77']);
+});
+
+test('a list of one type leaves out the type and the file, and a folder still says where a note is', async ({ page }) => {
+  for (const address of ['/browse/Type/Ability', '/folder/Abilities']) {
+    await page.goto(address);
+    const row = page.locator('.index-rows .row').first();
+    await expect(row.locator('strong')).toHaveText('Ember Ear');
+    await expect(row).not.toContainText('Ability');
+    await expect(row).not.toContainText('.md');
+  }
+  await page.goto('/folder/Coast');
+  await expect(page.locator('.index-rows')).toContainText('Coast/East/Bell Quay.md');
+});

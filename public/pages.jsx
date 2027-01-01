@@ -12,7 +12,7 @@ import { eventsByDay } from './day.js';
 import { AbilitiesPanel } from './abilities.js';
 import { AbilityPartsPanel, GrowthNow, HowLearned, LearnedAt, ProgressList } from './ability-parts.js';
 import { StatusCard } from './status-card.js';
-import { isEditing, onEditingChange, setEditing } from './edit-mode.js';
+import { askToAdd, isEditing, onEditingChange, setEditing } from './edit-mode.js';
 import { onDraftClose, pageDrafts } from './drafts.js';
 import { draftLabels } from './draft-labels.js';
 import { wireNoteBullets } from './inline-edit.js';
@@ -83,12 +83,14 @@ const IndexPath = ({ note: n }) => {
   return <small class="index-path">{path}</small>;
 };
 
-/** @param {{ list: Summary[], showPaths?: boolean }} props */
-function RowList({ list, showPaths }) {
+/** `plain` is for a list of one type, where saying it on every row, and where the file is, only gets
+ * in the way. In a `folder`, a note kept further down still says where.
+ * @param {{ list: Summary[], showPaths?: boolean, plain?: boolean, folder?: string }} props */
+function RowList({ list, showPaths, plain, folder }) {
   const duplicates = duplicateTitles(list);
   return (<ul class="rows index-rows">{list.map(n => (<li key={n.id}><a class="row" href={noteUrl(n.id)} data-note={n.id}>
-    <span class="index-title"><strong>{n.title}</strong>{n.type && <span>{n.type}</span>}</span>
-    {(showPaths || duplicates.has(n.title) || n.title !== n.name || n.isBase) && <IndexPath note={n} />}
+    <span class="index-title"><strong>{n.title}</strong>{n.type && !plain && <span>{n.type}</span>}</span>
+    {((showPaths && !plain) || (folder !== undefined && n.folder !== folder) || duplicates.has(n.title) || n.title !== n.name || n.isBase) && <IndexPath note={n} />}
     {n.excerpt && <span class="sub">{n.excerpt}</span>}
   </a></li>))}</ul>);
 }
@@ -330,7 +332,11 @@ function NoteArticle({ note, outline, wide, long, editing }) {
       <header class="note-head">
         {editable || slab ? (<div class={slab ? 'note-title-row slab' : 'note-title-row'} style={slab && 'background:' + slab}>
           <h1 class={slab && 'slab-title'}>{note.title}</h1>
-          {editable && <button type="button" class="edit-mode-button" data-edit-mode="" aria-pressed={editing}>{editing ? 'Done editing' : 'Edit character'}</button>}
+          {editable && (<div class="note-tools">
+            {person && <><button type="button" class="button-plain" data-add="milestone">New milestone</button>
+              <button type="button" class="button-plain" data-add="ability">New ability</button></>}
+            <button type="button" class="edit-mode-button" data-edit-mode="" aria-pressed={editing}>{editing ? 'Done editing' : 'Edit character'}</button>
+          </div>)}
         </div>) : <h1>{note.title}</h1>}
         {person && <p class="standing-summary">{standingSummary(person).map((part, i) => <>{i ? ' ' : ''}<span>{part}</span></>)}</p>}
         {editable && <div class="edit-mode-note" data-edit-note="" role="status"></div>}
@@ -518,6 +524,9 @@ function wireEditMode(root, scope, id) {
     });
     note.append(lead, items);
   };
+  for (const add of root.querySelectorAll('[data-add]')) {
+    add.addEventListener('click', () => askToAdd(id, add.getAttribute('data-add') === 'ability' ? 'ability' : 'milestone'), { signal: scope.signal });
+  }
   scope.dispose(onEditingChange(sync));
   // Keep the list honest as forms are saved or cancelled.
   scope.dispose(onDraftClose(() => { if (note.firstChild) list(); }));
@@ -679,14 +688,14 @@ export function viewMissing(missing) {
 }
 
 /** `making` is the new note this list has room for: one more of the type, or one more in the folder.
- * @param {{title:string, eyebrow:string, notes:Summary[], crumbsFor:import('./shared.js').Crumb[], making?:{label:string, type?:string, folder?:string}}} list */
-export function viewList({ title, eyebrow, notes, crumbsFor, making }) {
+ * @param {{title:string, eyebrow:string, notes:Summary[], crumbsFor:import('./shared.js').Crumb[], making?:{label:string, type?:string, folder?:string}, plain?:boolean, folder?:string}} list */
+export function viewList({ title, eyebrow, notes, crumbsFor, making, plain, folder }) {
   setPage(`${title}`, crumbsFor);
   const tables = notes.filter(n => n.isBase).length;
   const count = [plural(notes.length - tables, 'note'), tables && plural(tables, 'table')].filter(Boolean).join(' · ');
   return preactView('wide narrow lookup', <>
     <PageHead eyebrow={eyebrow} title={title} meta={<span>{count}</span>}>{making && <NewLink {...making} />}</PageHead>
-    {notes.length ? <RowList list={notes} showPaths /> : <p class="message">No notes match this selection. <a href="/">Back to the overview</a></p>}
+    {notes.length ? <RowList list={notes} showPaths plain={plain} folder={folder} /> : <p class="message">No notes match this selection. <a href="/">Back to the overview</a></p>}
   </>);
 }
 

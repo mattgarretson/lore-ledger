@@ -181,6 +181,9 @@ test('a note that was only linked to can be written from its page', async ({ pag
   await link(page, 'Write it now').click();
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('The Seventh Buoy');
   await page.getByLabel('Location').check();
+  await expect(page.getByLabel('Folder')).toHaveCount(0);
+  await button(page, 'Change folder').click();
+  await expect(page.getByLabel('Folder')).toBeFocused();
   await page.getByLabel('Folder').selectOption('Coast/West');
   await put(page, 'new-note', () => button(page, 'Create location').click());
   await expect(heading(page, 'The Seventh Buoy')).toBeVisible();
@@ -196,6 +199,7 @@ test('any other kind, in a folder of its own', async ({ page, wiki }) => {
   await page.getByLabel('What kind is it?').fill('Vehicle');
   await page.getByLabel('Name', { exact: true }).fill('Night Tram');
   await expect(form(page)).toContainText('Makes Vehicles/Night Tram.md in a new folder');
+  await button(page, 'Change folder').click();
   await page.getByLabel('Folder').selectOption('New folder…');
   await page.getByLabel('Its name').fill('Things/Trams');
   await put(page, 'new-note', () => button(page, 'Create vehicle').click());

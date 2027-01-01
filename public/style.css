@@ -341,7 +341,16 @@ main {
 :is(.button-link, .new-link):hover, :is(.button-plain, .pitch-button):enabled:hover { background: color-mix(in oklab, var(--surface), var(--fg) 12%); }
 .button-solid, .decide-save, .edit-mode-button, .pitch-button.is-accept { min-width: 4.5rem; background: var(--accent); color: var(--accent-fg); }
 :is(.button-solid, .decide-save, .edit-mode-button, .pitch-button.is-accept):enabled:hover { background: color-mix(in oklab, var(--accent) 82%, var(--bg)); }
-.slab .edit-mode-button { position: absolute; top: 16px; right: 16px; }
+.note-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+.slab .note-tools { position: absolute; top: 16px; right: 16px; left: 16px; }
+/* Room for the buttons above the name, however many lines it takes. */
+.note-title-row.slab:has(.note-tools) { padding-top: 5.5rem; }
+@media (max-width: 820px) {
+  .slab .note-tools { inset: 12px 12px auto; gap: 6px; }
+  .note-title-row:not(.slab) .note-tools { justify-content: flex-start; margin-top: .75rem; }
+  .slab .note-tools button { min-width: 0; padding-inline: .6rem; font-size: .875rem; }
+}
+@media (max-width: 380px) { .note-title-row.slab:has(.note-tools) { padding-top: 8.5rem; } }
 .edit-mode-button[aria-pressed="true"] { background: var(--paper); color: var(--fg); box-shadow: 0 0 0 2px var(--fg); }
 .edit-mode-button[aria-pressed="true"]:enabled:hover { background: var(--surface); }
 :is(.button-solid, .button-plain, .decide-save, .edit-mode-button):disabled { color: var(--fg-muted); background: var(--surface); cursor: default; opacity: .6; }
@@ -892,8 +901,6 @@ html:has(.palette[open]) { overflow: hidden; }
 body.panel-still main, body.panel-still .pair-panel, body.panel-still .matrix { transition: none !important; }
 
 /* ---------- Cast ---------- */
-.cast-key { display: flex; flex-wrap: wrap; gap: 2px 16px; }
-.cast-key b { color: var(--fg); }
 .cast-scroll { scroll-padding-left: 11rem; }
 .cast-roster th:first-child { position: sticky; left: 0; z-index: 1; min-width: 9rem; background: var(--paper); }
 .cast-roster .cast-name { display: inline-block; max-width: min(18rem, 36vw); overflow-wrap: anywhere; font-weight: 600; }
@@ -909,7 +916,7 @@ body.panel-still main, body.panel-still .pair-panel, body.panel-still .matrix { 
 @container cast (width > 48rem) { .cast-roster .is-compact .color-toggle { width: 2.25rem; padding: 0; } }
 /* Use the same plan controls in the table and the expandable rows. */
 @container cast (max-width: 48rem) {
-  .cast-key, .cast-roster thead, .cast-roster .cast-initial { display: none; }
+  .cast-roster thead, .cast-roster .cast-initial { display: none; }
   .cast-scroll { scroll-padding-left: 0; overflow: visible; }
   .cast-roster, .cast-roster tbody { display: block; overflow-wrap: anywhere; }
   .cast-roster tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 12px var(--pad); }
@@ -1350,6 +1357,8 @@ main .editor .editor-text:hover:not(:focus) { border-color: var(--line); }
 :is(.adv-preview, .adv-was, .new-hint) code { font: var(--code); }
 .adv-field { display: grid; gap: 5px; min-width: 0; flex: 1 1 12rem; max-width: 22rem; font: var(--control); }
 .adv-field select { width: 100%; }
+.adv-only { font: var(--list); }
+.adv-hint { margin: 0; font: var(--metadata); color: var(--fg-muted); }
 .adv-learned { margin: 6px 0 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--hairline); display: grid; gap: 8px; }
 .adv-learned legend { float: left; padding: 0; font: var(--control); }
 
@@ -1376,6 +1385,7 @@ main .editor .editor-text:hover:not(:focus) { border-color: var(--line); }
 .new-details legend { float: left; grid-column: 1 / -1; margin: 0; }
 .new-hint { margin: 0; font: var(--metadata); color: var(--fg-muted); overflow-wrap: anywhere; }
 .new-hint code { color: var(--fg); }
+.link-button { padding: 0; font: inherit; color: var(--fg); text-decoration: underline; text-underline-offset: .18em; background: none; border: 0; cursor: pointer; }
 .new-hint.is-problem:not(:empty) { margin-top: 6px; color: var(--danger); }
 .new-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .new-actions .button-link { margin: 0; }

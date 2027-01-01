@@ -25,7 +25,12 @@ export function useEntryPanel(book, id, rows) {
   useLayoutEffect(() => {
     if (opening.current) {
       const first = panel.current?.querySelector('form input, form select');
-      if (first instanceof HTMLElement) first.focus();
+      if (first instanceof HTMLElement) {
+        first.focus();
+        // Its button can be far up the page, and the browser only brings the field itself into view.
+        const form = first.closest('form');
+        form?.scrollIntoView({ block: form.offsetHeight > innerHeight * .8 ? 'start' : 'nearest' });
+      }
     } else if (previous.current && !session && document.activeElement === document.body) {
       const selector = returnLine.current !== undefined ? '[data-entry-edit="' + returnLine.current + '"]'
         : previous.current.target ? '.panel-head' : '.bullet-add';
